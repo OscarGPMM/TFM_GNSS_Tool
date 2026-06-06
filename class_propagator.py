@@ -5,6 +5,7 @@ import numpy as np
 import re
 from sv_prn_list import *
 from entorno import *
+from dataclasses import dataclass
 # Definition of all the funciton and clases that are key for the aplication
 
 # Propagator project
@@ -22,47 +23,43 @@ class TLELines:
         line1: Linea 0
         line2: Linea 2
     """
-    def __init__(self, line0, line1, line2):
-        self.line0 = line0
-        self.line1 = line1
-        self.line2 = line2
+    def __init__(self, line0: str, line1: str, line2: str):
+            self.line0 = line0.strip()
+            self.line1 = line1
+            self.line2 = line2
 
-        line1 = line1.split()
-        line2 = line2.split()
+            # Parseo estándar TLE por posiciones exactas de caracteres
+            self.catalog_number = line1[2:7].strip()
+            self.security_classification = line1[7]
+            self.international_designator = line1[9:17].strip()
+            self.epoch = line1[18:32].strip()
+            self.FTDoMM = line1[33:43].strip()       # Primera derivada del movimiento medio
+            self.STDoMM = line1[44:52].strip()       # Segunda derivada
+            self.BSTARDragTerm = line1[53:61].strip()
+            self.efemeris_type = line1[62]
+            self.element_number = line1[64:68].strip()
 
-        self.catalog_number = line2[1]
-        self.security_classification = line1[1][-1]
-        self.international_designator = line1[2]
-        self.epoch = line1[3]
-        self.FTDoMM = line1[4]
-        self.STDoMM = line1[5]
-        self.BSTARDragTerm = line1[6]
-        self.efemeris_type = line1[7]
-        self.element_number = line1[8]
+            self.inclination = float(line2[8:16])
+            self.RAAN = float(line2[17:25])
+            self.Eccentricity = float("." + line2[26:33]) # El TLE omite el punto decimal inicial
+            self.Argument_of_perigee = float(line2[34:42])
+            self.Mean_anomaly = float(line2[43:51])
+            self.Mean_motion = float(line2[52:63])
+            self.Revolution_at_epoch = int(line2[63:68])
 
-        self.inclination = line2[2]
-        self.RAAN = line2[3]
-        self.Eccentricity = line2[4]
-        self.Argument_of_perigee = line2[5]
-        self.Mean_anomaly = line2[6]
-        self.Mean_motion = line2[7][1:(len(line2[7])-3)]
-        self.Revolution_at_epoch = line2[7][(len(line2[7])-2):-1]
-
-class Sat_raw_theorical_position:
-    def __init__(self, name, position, velocity):
+class SatRawTheoricalPosition:
+    def __init__(self, name: str, position: np.ndarray, velocity: np.ndarray):
         self.name = name
-        self.position = position
-        self.velocity = velocity
+        self.position = np.asarray(position)  # Forzamos a que sea un array de NumPy
+        self.velocity = np.asarray(velocity)
 
-        self.position_x = position[0]
-        self.position_y = position[1]
-        self.position_z = position[2]
-
-        self.velocity_x = velocity[0]
-        self.velocity_y = velocity[1]
-        self.velocity_z = velocity[2]
-
-class Sat_long_lat:
+        @property
+        def x(self): return self.position[0]
+        @property
+        def y(self): return self.position[1]
+        @property
+        def z(self): return self.position[2]
+class SatLongLat:
     def __init__(self, Name, long, lat, sma):
 
         self.ID = Name
@@ -88,7 +85,18 @@ class Sat_long_lat:
     def __repr__(self):
         return '< Satelite {} >'.format(self.ID)
 
-class Satellite_Almanac_semi:
+@dataclass
+class SatelliteAlmanacSemi:
+    ID: str
+    a: float = 0.0
+    ecc: float = 0.0
+    i: float = 0.0
+    idot: float = 0.0
+    delt_n: float = 0.0
+    omega0: float = 0.0
+    omegaDot: float = 0.0
+    w: float = 0.0
+    m0: float = 0.0
     def __init__(self, sat_id):
         self.ID = sat_id
         self.a = 0
@@ -118,8 +126,8 @@ class Satellite_Almanac_semi:
     def __repr__(self) -> str:
         return f'Satelite galileo {self.ID}'
 
-class Satellite_Almanac_rads:
-    def __init__(self, Sat_o: Satellite_Almanac_semi):
+class SatelliteAlmanacRads:
+    def __init__(self, Sat_o: SatelliteAlmanacSemi):
         self.ID = Sat_o.ID # Idendtificacion del SVID
         self.a = (np.sqrt(29600000) + Sat_o.a) ** 2 # SMA en [m]
         self.ecc = Sat_o.ecc # Eccenctricidad []
@@ -152,54 +160,34 @@ class Satellite_Almanac_rads:
         return f'Satelite galileo {self.ID}'
 
 class SatProjection:
+    """Información de observación local (Azimut, Elevación y PRN)."""
     def __init__(self, sat_name: str, sat_elev: float, sat_azimuth: float):
-
         self.name = str(sat_name)
         self.elev = sat_elev
         self.azim = sat_azimuth
         self.const = self.const_info()
-        self.prn  = self.prn()
+        self.prn = self.extract_prn()
 
-    def const_info(self):
-        if 'GPS' in self.name:
-            const = 'GP'
+    def const_info(self) -> str:
+        mapping = {'GPS': 'GP', 'COSMOS': 'GL', 'BEIDOU': 'GB', 'GALILEO': 'GA'}
+        for key, code in mapping.items():
+            if key in self.name.upper():
+                return code
+        return 'Nan'
 
-        elif 'COSMOS' in self.name:
-            const = 'GL'
+    def extract_prn(self) -> str:
+        # Validación segura contra fallos de Regex si no hay paréntesis
+        match = re.search(r"\((.*?)\)", self.name)
+        if not match:
+            return 'Nan'
+            
+        prn_info = match.group(1).strip()
 
-        elif 'BEIDOU' in self.name:
-            const = 'GB'
+        if self.const == 'GP': return prn_info
+        if self.const == 'GB': return prn_info
+        if self.const == 'GL': return glo_sat_info_prn(prn_info)
+        if self.const == 'GA': return gal_sat_info_prn(self.name)
+        return 'Nan'
 
-        elif 'GALILEO' in self.name:
-            const = 'GA'
-
-        else:
-            const = 'Nan'
-
-        return const
-
-    def prn(self):
-        if '(' in self.name:
-            prn_info =  re.search(r"\((.*?)\)", self.name).group(1).strip()
-
-            if self.const == 'GP':
-                prn = prn_info
-
-            elif self.const == 'GL':
-                prn = glo_sat_info_prn(prn_info)
-
-            elif self.const == 'GA':
-                prn = gal_sat_info_prn(self.name)
-
-            elif self.const == 'GB':
-                prn = prn_info
-
-            else:
-                prn = 'Nan'
-
-        else:
-            prn = 'Nan'
-
-        return prn
-    def __repr__(self):
-        return 'Satelite {}'.format(self.name)
+    def __repr__(self) -> str:
+        return f'SatProjection {self.name} (El: {self.elev}°, Az: {self.azim}°)'

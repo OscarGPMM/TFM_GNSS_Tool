@@ -19,7 +19,7 @@ import pyproj
 import os
 from sv_prn_list import *
 from entorno import *
-from class_propagator import TLELines, Sat_long_lat, Sat_raw_theorical_position, Satellite_Almanac_rads, Satellite_Almanac_semi, SatProjection
+from class_propagator import TLELines, SatLongLat, SatRawTheoricalPosition, SatelliteAlmanacRads, SatelliteAlmanacSemi, SatProjection
 # Definition of all the funciton and clases that are key for the aplication
 
 # Propagator functions
@@ -203,7 +203,7 @@ def TLE_reader(file_path: str, JDtime: float):
 
         r,v = TEME_to_ITRF(JDtime,np.array(r),np.array(v))
 
-        satellite_list.append(Sat_raw_theorical_position(sat.line0,r,v))
+        satellite_list.append(SatRawTheoricalPosition(sat.line0,r,v))
 
     return satellite_list
 
@@ -314,13 +314,13 @@ def propagator(time_given=0)-> list:
         else:
             constellation.append('Other')
 
-        ecef_x.append(satelites.position_x*1000)
-        ecef_y.append(satelites.position_y*1000)
-        ecef_z.append(satelites.position_z*1000)
+        ecef_x.append(satelites.position[0]*1000)
+        ecef_y.append(satelites.position[1]*1000)
+        ecef_z.append(satelites.position[2]*1000)
 
-        pos_es = cart2sph(satelites.position_x,satelites.position_y,satelites.position_z)
+        pos_es = cart2sph(satelites.position[0],satelites.position[1],satelites.position[2])
 
-        sat_location = Sat_long_lat(satelites.name,pos_es[2],pos_es[1],pos_es[0])
+        sat_location = SatLongLat(satelites.name,pos_es[2],pos_es[1],pos_es[0])
         sat_longlat_class.append(sat_location)
 
         sat_long.append(sat_location.long)
@@ -473,11 +473,11 @@ def plot3d(fpath=os.path.join("templates","propagation","map_3d_gnss.html")):
             constellation.append('Other')
 
         
-        ecef_x.append(satelites.position_x*1000)
-        ecef_y.append(satelites.position_y*1000)
-        ecef_z.append(satelites.position_z*1000)
+        ecef_x.append(satelites.position[0]*1000)
+        ecef_y.append(satelites.position[1]*1000)
+        ecef_z.append(satelites.position[2]*1000)
 
-        pos_es = cart2sph(satelites.position_x,satelites.position_y,satelites.position_z)
+        pos_es = cart2sph(satelites.position[0],satelites.position[1],satelites.position[2])
         
         """
         This one is not in use. I dont know why it fails.
@@ -485,9 +485,9 @@ def plot3d(fpath=os.path.join("templates","propagation","map_3d_gnss.html")):
             {"proj":'geocent', "ellps":'WGS84', "datum":'WGS84'},
             {"proj":'latlong', "ellps":'WGS84', "datum":'WGS84'},
             )
-        lon1, lat1, alt1 = transformer.transform(satelites.position_x,satelites.position_y,satelites.position_z)
+        lon1, lat1, alt1 = transformer.transform(satelites.position[0],satelites.position[1],satelites.position[2])
         """
-        sat_location = Sat_long_lat(satelites.name,pos_es[2],pos_es[1],pos_es[0])
+        sat_location = SatLongLat(satelites.name,pos_es[2],pos_es[1],pos_es[0])
         sat_longlat_class.append(sat_location)
 
         sat_long.append(sat_location.long)
@@ -586,7 +586,7 @@ def solve_kepler(m, e):
         resto = f(anomalia_e)
     return anomalia_e
 
-def extrapolate(sat: Satellite_Almanac_rads,time_prop=3600):
+def extrapolate(sat: SatelliteAlmanacRads,time_prop=3600):
     # Paso 1 Calculo del tiempo entre referencias
     t_k = time_prop - sat.t0a
 
@@ -705,7 +705,7 @@ def almanac_loader()-> None:
                         if almanac.tag == 'svAlmanac':
                             for sat_info in almanac:
                                 if sat_info.tag == 'SVID':
-                                    sat = Satellite_Almanac_semi(sat_info.text)
+                                    sat = SatelliteAlmanacSemi(sat_info.text)
                                     pd_raw_ID.append(sat_info.text)
                                 if sat_info.tag == 'almanac':
                                     for data in sat_info:
@@ -762,7 +762,7 @@ def almanac_loader()-> None:
                                             pd_raw_statusE1B.append(data.text)
 
 
-                        sat_rads = Satellite_Almanac_rads(sat)
+                        sat_rads = SatelliteAlmanacRads(sat)
                         satellites_list.append(sat_rads)
 
     sat_id = []
