@@ -1,0 +1,26 @@
+{% extends "activetool.html" %}
+{% block monitorBase%}
+<h1>En caso de utilizar una antena distinta a la del CSE, por favor, introduzca la posición de la antena.</h1>
+<form action="" method="post" novalidate>
+ 
+    <p class="row g-3 align-items-center">
+      <div class="col-auto">
+        {{ form.position_field.label(class="col-form-label") }}
+      </div>
+      <div class="col-auto">
+        {{ form.position_field(class="form-control", placeholder="45.65,23.12,662.932")}}
+      </div>
+      <div class="col-auto">
+        <span id="Definicion del formato timepo" class="form-text">
+          Formato: Latitud, Longitud, Altitud MSL
+        </span>
+      </div>
+    </p>
+
+    <p class="d-grid col-6 mx-auto">
+    {{ form.submit(class="btn btn-primary") }}
+    </p>
+
+    </div>
+  </form> 
+{%endblock%}

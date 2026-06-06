@@ -1,0 +1,36 @@
+{% extends "activetool.html" %}
+{% block monitorBase %}  
+  <head>
+    <title>Número de satélites en vista y DOP de las constelaciones</title>
+  </head>
+
+  <body>
+  <h1>Número de satélites en vista</h1>
+ 
+    <script type="text/javascript" src="/static/Const_graph.js"></script>
+    <div id="chart_div"></div>
+    <br>
+    <br>
+
+    <div id="table_div"></div>
+    <br>
+    <br>
+
+    <h3>Relevancia del parámetro</h3>
+
+      <div>
+        El número de satélites del Sistema Global de Navegación por Satélite (GNSS) 
+        visibles para un receptor influye directamente en la precisión y fiabilidad 
+        de las determinaciones de posición.  Generalmente, más satélites a la vista 
+        conducen a una mayor precisión debido a la mejor trilateración y a una menor 
+        Dilución de la Precisión (DOP). Además, tener múltiples satélites aumenta 
+        la probabilidad de recibir señales fuertes e ininterrumpidas, incluso en 
+        entornos desafiantes. Esta redundancia también mejora la integridad del 
+        sistema al permitir que el receptor detecte y mitigue errores. Conocer el 
+        número de satélites a la vista es crucial para diversas aplicaciones, desde 
+        vehículos autónomos y drones hasta topografía y construcción, donde el 
+        posicionamiento preciso es primordial.
+    </div>
+  </body>
+</html>
+{% endblock %}

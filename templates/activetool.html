@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block content%}
+
+<!--Importaciones del head para los archivos del monitoring-->
+<!--Load the AJAX API-->
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="/static/jquery.min.js"></script>
+
+
+<ul class="nav nav-tabs bg-dark border-bottom border-body nav-tabs-border-radius: 8">
+    <!-- <li class="nav-item"> 
+      <a class="nav-link" aria-current="page" href="{{url_for('initial_page')}}">Inicio</a>
+    </li> -->
+    <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('sat_list_table')}}">Satélites</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('google_const')}}">Constelaciones</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('google_const_h')}}">Histórico Constelaciones</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('google_snr')}}">SNR</a>
+    </li>   
+    <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('google_snr_evolution')}}">Histórico SNR</a>
+    </li>
+    <!-- <li class="nav-item">
+      <a class="nav-link disabled" href="{{ url_for('map_location')}}">Mapa</a>
+    </li> -->
+    <li class="nav-item">
+      <a class="nav-link"  href="{{ url_for('google_error')}}">Error</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('google_error_h')}}">Errores</a>
+    </li>
+    <!-- <li class="nav-item">
+      <a class="nav-link" href="{{ url_for('error_evolution')}}">Evolución del error</a>
+    </li> -->
+</ul>
+
+<div>
+{% block monitorBase%}
+{% endblock %}
+</div>
+
+{% endblock %}

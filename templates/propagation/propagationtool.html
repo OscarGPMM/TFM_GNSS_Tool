@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block content%}
+<br>
+<div>
+  <h2> Propagación de la posición de los satélites </h2>
+  <hr>
+  Las propagaciones no deberian de superar los dos días. 
+  <form method="POST" enctype="multipart/form-data">
+    {{ form_almanac.csrf_token }}
+    {{ form.hidden_tag() }}
+
+    <p class="row g-3 align-items-center">
+      <div class="col-auto">
+        {{ form.time_field.label(class="col-form-label") }}
+      </div>
+      <div class="col-auto">
+        {{ form.time_field(class="form-control", placeholder="2024-09-03 11:53:32.0")}}
+      </div>
+      <div class="col-auto">
+        <span id="Definicion del formato timepo" class="form-text">
+          Formato yyyy-mm-dd hh:mm:ss.s
+        </span>
+      </div>
+    </p>
+
+    <br>
+  
+    <p class="row g-3 align-items-center">
+      <div class="col-auto">
+        {{ form.position_field.label(class="col-form-label") }}
+      </div>
+      <div class="col-auto">
+        {{ form.position_field(class="form-control", placeholder="45.65,23.12,20.5")}}
+      </div>
+      <div class="col-auto">
+        <span id="Definicion del formato timepo" class="form-text">
+          Formato lattitud, longitud, acimut 
+        </span>
+      </div>
+    </p>
+
+    <br>
+
+    <p class="form-check">
+    {{ form.activate_time.label(class="form-check-label", for="flexCheckDefault") }}
+    {{ form.activate_time(class="form-check-input", type="checkbox", id="flexCheckDefault") }}
+    </p>
+    <p class="form-check">
+    {{ form.activate_position.label(class="form-check-label", for="flexCheckDefault") }}
+    {{ form.activate_position(class="form-check-input", type="checkbox", id="flexCheckDefault") }}
+    </p>
+    <br>
+    <p class="form-check">
+      {{ form.in_view_sat_list.label(class="form-check-label", for="flexCheckDefault") }}
+      {{ form.in_view_sat_list(class="form-check-input", type="checkbox", id="flexCheckDefault") }}
+    </p>
+    <br>
+    <p class="d-grid col-6 mx-auto">
+    {{ form.submit(class="btn btn-primary") }}
+    </p>
+    <br> 
+    <p>
+      Datos obtenidos de Celestrak
+    </p>
+
+    <!-- <br>
+    <div>
+      <h2>Visualizacion 3d de los satelites </h2>
+      <hr>
+      <p class="d-grid col-6 mx-auto">
+        {{ form.submit_3d(class="btn btn-primary") }}
+      </p>
+      
+    </div> -->
+  </form>
+  <form  method="POST" enctype="multipart/form-data">
+    {{ form_almanac.csrf_token }}
+
+      <h2>Propagación de la posición mediante el almanaque de Galileo. </h2>
+      <hr>
+
+    <div class="mb-3">
+
+        {{ form_almanac.hidden_tag() }}
+        {{ form_input_almanac.select_almanac_file(class="form-control",type="file", id="formFile") }}
+        
+        <div class="col-auto">
+          {{ form_almanac.time_field.label(class="col-form-label") }}
+        </div>
+        <div class="col-auto">
+          {{ form_almanac.time_field(class="form-control", placeholder="2024-09-03 11:53:32.0")}}
+        </div>
+        <br>
+        <br>
+        {{ form_almanac.submit_file(class="btn btn-primary") }}
+        <br>
+        <br>
+    </div>
+  </form> 
+</div>
+
+<script>
+  let errorl = {{ error |tojson }};
+
+  function displayErrors(errors) {
+    if (errors.length !==0){
+      var errorLista = 'Soluciona los siguientes errores : ';
+      for(let i=0; i < errors.length; i++){
+        errorLista = errorLista + '\n' + errors[i];
+        console.log(errorLista);
+      }
+      alert(errorLista)
+}
+  }
+
+  displayErrors(errorl);
+</script> 
+
+{% endblock %}

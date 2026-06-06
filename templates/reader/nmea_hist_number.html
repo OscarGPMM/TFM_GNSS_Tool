@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content%}
+<head>
+    <title>Histórico de Constelaciones</title>
+  </head>
+  <body>
+
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> </head> <body>
+    
+    <div id="chart_div" style="width: 1200px; height: 600px;"></div>
+    
+    <script>
+      google.charts.load('current', {packages: ['corechart', 'line']});
+    
+      function drawLineColors(data) {
+        // No need to parse JSON here, data is already a JavaScript array
+        var data_array = [['Time', 'GP', 'GA','GB', 'GL']].concat(data); // Add header row
+    
+        var datap = google.visualization.arrayToDataTable(data_array);
+    
+        var options = {
+          hAxis: {
+            title: 'Time'
+          },
+          vAxis: {
+            title: 'Number of satellites per constellation',
+            viewWindow: {
+                min: 0
+            }
+          },
+          width: 1200,
+          height: 600,
+          colors: ['green', 'blue','yellow','red']
+        };
+    
+        var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
+        chart.draw(datap, options);
+      }
+    
+    
+      // Sample data embedded in HTML (replace with your actual data)
+      const chartData = {{sats}}
+    
+      google.charts.setOnLoadCallback(() => drawLineColors(chartData)); // Call drawLineColors with the data
+    
+    </script>
+    
+    <p>
+      <h3>Relevancia del parametro</h3>
+      Los datos históricos sobre la cantidad de satélites GNSS en visibilidad son
+      invaluables para el análisis de tendencias a largo plazo, la evaluación del
+      rendimiento y la investigación científica. Estos datos permiten la identificación 
+      de problemas del sistema, la evaluación del rendimiento del receptor y el desarrollo 
+      de modelos predictivos. Al analizar las tendencias pasadas, los investigadores 
+      pueden comprender el impacto de varios factores, incluyendo la salud del sistema, 
+      los cambios ambientales y las perturbaciones ionosféricas, en la disponibilidad y 
+      precisión de la señal GNSS.
+    </p>
+  </body>
+{% endblock %}

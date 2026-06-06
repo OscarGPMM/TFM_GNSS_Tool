@@ -1,0 +1,28 @@
+{% extends "activetool.html" %}
+{% block monitorBase%}
+<head>
+    <meta charset="UTF-8">
+    <title>Mapa</title>
+</head>
+<body>
+<h1>Mapa con la posición </h1>
+<h2> Tu posición es: Longitud:{{location[1]}}, Latitud {{location[0]}}, Altitud: {{location[2]}}</h2>
+<p>
+<iframe width="825" height="650" src="https://www.openstreetmap.org/export/embed.html?bbox={{limits[0]}}%2C{{limits[1]}}%2C{{limits[2]}}%2C{{limits[3]}}&amp;layer=mapnik&amp;marker={{location[0]}}%2C{{location[1]}}" style="border: 1px solid black"></iframe><br/><small><a href="https://www.openstreetmap.org/?mlat=40.3277&amp;mlon=-3.6744#map=14/40.3277/-3.6744">Ver el mapa más grande</a></small>
+</p>
+<p>
+    <h3>Relevancia del parámetro</h3>
+
+    Conocer tu ubicación es crucial por una variedad de razones. Facilita la navegación, 
+    ayudando a un viaje y exploración eficientes, y permite a los servicios de emergencia 
+    responder rápidamente en caso de necesidad. Los datos de ubicación también son valiosos 
+    para las interacciones sociales, ya que permiten a las personas conectarse según la 
+    proximidad. Además, tiene aplicaciones en la agricultura, la previsión meteorológica, 
+    el seguimiento de activos, la planificación de ciudades inteligentes y la monitorización 
+    de la salud. Desde la optimización del uso de recursos en la agricultura hasta la mejora 
+    de la infraestructura de las ciudades, y desde la mejora del seguimiento de la actividad 
+    física hasta la provisión de predicciones meteorológicas precisas, la información de 
+    ubicación es parte integral de nuestra vida diaria y el funcionamiento de diversas 
+    tecnologías y servicios.</p>    
+</body>
+{%endblock%}

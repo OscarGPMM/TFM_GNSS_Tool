@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content%}
+<div>
+<h1> Lector de archivos NMEA</h1>
+</div>
+
+<div>
+  <form  method="POST" enctype="multipart/form-data">      
+      <h2>Introducir el archivo NMEA</h2>
+      <hr>
+    <div class="mb-3">
+        {{ form.hidden_tag() }}
+        {{ form.selected_nmea_file(class="form-control",type="file", id="formFile") }}
+        <br>
+        <br>
+        {{ form.submit_file(class="btn btn-primary") }}
+        <br>
+        <br>
+        <br>
+        <br>
+        <br>
+    </div>
+  </form>
+</div>
+<div>
+  <form method="POST" enctype="multipart/form-data">
+    {{ form_sp.csrf_token }}
+
+      <h2> Cargar lista de satelites en vista en un momento dado y sus caracteristicas </h2>
+      <p class="row g-3 align-items-center">
+        <div class="col-auto">
+          {{ form_sp.time_field.label(class="col-form-label") }}
+        </div>
+        <div class="col-auto">
+          {{ form_sp.time_field(class="form-control", placeholder="2024-09-03 11:53:32.0")}}
+        </div>
+        <div class="col-auto">
+          <span id="Definicion del formato timepo" class="form-text">
+            Formato yyyy-mm-dd hh:mm:ss.s
+          </span>
+        </div>
+        {{ form_sp.submit_satellites(class="btn btn-primary")}}
+      </p>
+      <br>
+  </form> 
+</div>
+<div>
+  <form method="POST" enctype="multipart/form-data">
+      <h2> Cargar historico de los satelites </h2>
+      {{ form_range.csrf_token }}
+
+      <p class="row g-3 align-items-center">
+        <div class="col-auto">
+          {{ form_range.time_field_1.label(class="col-form-label") }}
+        </div>
+        <div class="col-auto">
+          {{ form_range.time_field_1(class="form-control", placeholder="2024-09-03 11:53:32.0")}}
+        </div>
+        <div class="col-auto">
+          <span id="Definicion del formato timepo" class="form-text">
+            Formato yyyy-mm-dd hh:mm:ss.s
+          </span>
+        </div>
+        <div class="col-auto">
+          {{ form_range.time_field_2.label(class="col-form-label") }}
+        </div>
+        <div class="col-auto">
+          {{ form_range.time_field_2(class="form-control", placeholder="2024-09-03 11:53:32.0")}}
+        </div>
+        <div class="col-auto">
+          <span id="Definicion del formato timepo" class="form-text">
+            Formato yyyy-mm-dd hh:mm:ss.s
+          </span>
+        </div>
+        {{ form_range.submit_satellite_information_const(class="btn btn-primary")}}
+        {{ form_range.submit_satellite_information_snr(class="btn btn-primary")}}
+
+      </p>
+      <br>
+  </form> 
+</div>
+
+<script>
+  let errorl = {{ error |tojson }};
+
+  function displayErrors(errors) {
+    if (errors.length !==0){
+      var errorLista = 'Soluciona los siguientes errores : ';
+      for(let i=0; i < errors.length; i++){
+        errorLista = errorLista + '\n' + errors[i];
+        console.log(errorLista);
+      }
+      alert(errorLista)
+}
+  }
+
+  displayErrors(errorl);
+</script> 
+
+{% endblock %}

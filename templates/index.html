@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content%}
+<h1> Pagina de presentacion </h1>
+<p>
+    La aplicación esta dividida en tres partes,una herramienta de propagacion, una herramienta de monitorización
+    y una herramienta de estudio de datos de NMEA.  
+</p>
+
+<br>
+<a href="{{ url_for('initial_page')}}">Monitorizador</a>
+<br>
+<a href="{{ url_for('propagation_tool')}}">Propagador</a>
+<br>
+<a href="{{ url_for('nmea_tool')}}">Lector NMEA</a>
+<br>
+<a download href="../static/downloaded_data/user_manual.txt"> Download user manual</a>
+
+{% endblock %}

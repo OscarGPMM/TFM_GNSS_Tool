@@ -1,0 +1,112 @@
+<!-- Esto es para usar scripts desde ficheros (src) -->
+<script src="/static/jquery.min.js"></script>
+
+<h1>My webapp</h1>
+
+
+<!-- Esto es código de jinja (las llaves), para renderizar unas cosas u otras-->
+{% if name %}
+<p>Bienvenido, {{name}}, a mi primera webapp</p>
+{% else %}
+<p>Bienvenido a mi primera webapp</p>
+{% endif %}
+
+<div>
+    <h2>Test</h2>
+    <input id="a">
+    <input id="b">
+    <input id="c" disabled>
+    <button id="calcula">Calcula</button>
+</div>
+
+<div>
+    <h2>Ublox</h2>
+    <button class="ubx-button" id="cold-start">Cold start</button>
+    <button class="ubx-button" id="reset">Reset app</button>
+    <button class="ubx-button" id="clear">Clear data</button>
+    <div>
+        <textarea disabled id="data"></textarea>
+        <textarea disabled id="last"></textarea>
+    </div>
+</div>
+
+<!-- Esto es para definir scripts directamente en la plantilla -->
+<script>
+
+    // Avísame cuando se haga click en el elemento que tiene por id (#) "calcula"
+    $("#calcula").click(function(){
+
+        var a = $("#a").val();
+        var b = $("#b").val();
+
+        $.get("/api/multiplica/" + a + "/" + b, function(data) {
+            $("#c").val(data);
+        });
+
+    });
+
+    $("#cold-start").click(function(){
+        $.get("/api/ublox/cold_start");
+    });
+
+    $("#reset").click(function(){
+        // Equivalente a $.ajax({method: "GET", url: "/api/reset"});
+        $.get("/api/reset");
+
+    });
+
+    $("#clear").click(function(){
+        $.ajax({method: "DELETE", url: "/api/data"});
+    });
+
+    function update_satellites(){
+        $.get("/api/satellites", function(data){
+
+        });
+    }
+
+    function write_data_in_textbox(data){
+        $("#data").val(data.data);
+        $("#last").val(data.data.slice(-5));
+    }
+
+    function write_location_in_textbox(Location){
+        $.get("/api/location")
+    }
+
+    function data_refresh_loop(){
+
+        $.get("/api/data", write_data_in_textbox);
+        setTimeout(data_refresh_loop, 500);
+
+    }
+
+    data_refresh_loop();
+
+</script>
+
+<style>
+
+    button {
+        background-color: red;
+    }
+
+    .ubx-button {
+        color: white;
+    }
+
+    #clear {
+        background-color: black;
+    }
+
+    #data {
+        width: 100%;
+        height: 500px;
+    }
+
+    #last {
+        width: 100%;
+        height: 200px;
+    }
+
+</style>

@@ -1,0 +1,43 @@
+<!-- Load the AJAX API -->
+{% extends "activetool.html" %}
+{% block monitorBase%}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script type="text/javascript" src="/static/Error_graph_evolution.js"></script>
+<script type="text/javascript" src="/static/Error_graph_h.js"></script>
+
+<!-- Load jQuery before Error_graph.js -->
+<script src="/static/jquery.min.js"></script>
+
+<title>Error de posición consecutivo</title>
+
+<head>
+<h1>Error de posición consecutivo</h1>
+</head>
+
+<body>
+
+<div id="chart_div_h"></div>
+<div id="chart_div_e"></div>
+
+<p>
+   <h3>Relevancia del parámetro</h3>
+
+   Mantener un registro histórico del error de posición GNSS es crucial por 
+   varias razones. En primer lugar, permite la identificación de tendencias 
+   y patrones a largo plazo en el comportamiento del error, como las variaciones 
+   estacionales o el impacto de factores ambientales específicos. Esta información 
+   se puede utilizar para refinar los modelos de error y mejorar la precisión de 
+   futuras soluciones de posicionamiento. En segundo lugar, los datos históricos 
+   de error son invaluables para evaluar el rendimiento de diferentes receptores 
+   GNSS, algoritmos y sistemas de aumentación en diversas condiciones. Al analizar 
+   el rendimiento pasado, los investigadores e ingenieros pueden identificar áreas de 
+   mejora y desarrollar tecnologías de posicionamiento más robustas y confiables. 
+   Finalmente, los datos históricos de error proporcionan información valiosa sobre 
+   la salud y el rendimiento general del sistema GNSS en sí, lo que permite la 
+   identificación de posibles problemas y la implementación de las acciones correctivas 
+   necesarias.
+    </p> 
+</body>
+
+
+{%endblock%}

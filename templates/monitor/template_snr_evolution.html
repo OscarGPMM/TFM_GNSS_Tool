@@ -1,0 +1,117 @@
+{% extends "activetool.html" %}
+{% block monitorBase%}
+
+<head>
+  <title> Gráfica del SNR por constelación </title>
+</head>
+
+<body>
+    
+  <h1>Evolución del SNR</h1>
+    <script type="text/javascript" src="/static/SNR_graph_evolution.js"></script>
+    <div id="chart_div"></div>
+
+    <div class="containter">
+        <form action="" method="post" novalidate>
+          <div class="row align-items-center">
+            <div class="col">
+              <h3>Bandas de Galileo</h3>
+      
+              <p class="form-check">
+                {{ form.GalileoE1.label(class="form-check-label", for="flexCheckDefault" ) }}
+                {{ form.GalileoE1(class="form-check-input", type="checkbox", id="CheckGalileoE1", checked="True") }}
+              </p>
+              <p class="form-check">
+                {{ form.GalileoE5.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GalileoE5(class="form-check-input", type="checkbox", id="CheckGalileoE5") }}
+              </p>
+              <p class="form-check">
+                {{ form.GalileoE6.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GalileoE6(class="form-check-input", type="checkbox", id="CheckGalileoE6") }}
+              </p>
+              <p class="form-check">
+                {{ form.GalileoOther.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GalileoOther(class="form-check-input", type="checkbox", id="CheckGalileoOther") }}
+              </p>
+            </div>
+            <div class="col">
+              <h3>Bandas de GPS</h3>
+              <p class="form-check">
+                {{ form.GPSL1.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GPSL1(class="form-check-input", type="checkbox", id="CheckGPSL1") }}
+              </p>
+              <p class="form-check">
+                {{ form.GPSL2.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GPSL2(class="form-check-input", type="checkbox", id="CheckGPSL2") }}
+              </p>
+              <p class="form-check">
+                {{ form.GPSL5.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GPSL5(class="form-check-input", type="checkbox", id="CheckGPSL5") }}
+              </p>
+              <p class="form-check">
+                {{ form.GPSOther.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GPSOther(class="form-check-input", type="checkbox", id="CheckGPSOther") }}
+              </p>
+            </div>
+          </div>
+          <div class="row align-items-center">
+            <div class="col">
+              <h3>Bandas de Beidou</h3>
+              <p class="form-check">
+                {{ form.BeidouB1.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.BeidouB1(class="form-check-input", type="checkbox", id="CheckBeidouB1") }}
+              </p>
+              <p class="form-check">
+                {{ form.BeidouB2.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.BeidouB2(class="form-check-input", type="checkbox", id="CheckBeidouB2") }}
+              </p>
+              <p class="form-check">
+                {{ form.BeidouB3.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.BeidouB3(class="form-check-input", type="checkbox", id="CheckBeidouB3") }}
+              </p>
+              <p class="form-check">
+                {{ form.BeidouOther.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.BeidouOther(class="form-check-input", type="checkbox", id="CheckBeidouOther") }}
+              </p>
+            </div>
+            <div class="col">
+              <h3>Bandas de Glonass</h3>
+              <p class="form-check">
+                {{ form.GlonassG1.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GlonassG1(class="form-check-input", type="checkbox", id="CheckGlonassG1") }}
+              </p>
+              <p class="form-check">
+                {{ form.GlonassG2.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GlonassG2(class="form-check-input", type="checkbox", id="CheckGlonassG2") }}
+              </p>
+              <p class="form-check">
+                {{ form.GlonassG3.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GlonassG3(class="form-check-input", type="checkbox", id="CheckGlonassG3") }}
+              </p>
+              <p class="form-check">
+                {{ form.GlonassOther.label(class="form-check-label", for="flexCheckDefault") }}
+                {{ form.GlonassOther(class="form-check-input", type="checkbox", id="CheckGlonassOther") }}
+              </p>
+            </div>
+          </div>
+          <br>
+          <p class="d-grid col-6 mx-auto">
+          {{ form.submit(class="btn btn-primary", id="submit1", type="button") }}
+          </p>  
+        </form>
+    </div>
+    <p>
+
+      <h3>Relevancia del parámetro</h3>
+      Los datos históricos de la Relación Señal a Ruido (SNR) en GNSS son invaluables 
+      para comprender el comportamiento de la señal a largo plazo, refinar modelos de 
+      error, evaluar el rendimiento del receptor, optimizar el diseño del sistema y 
+      detectar amenazas emergentes. Al analizar las tendencias pasadas de SNR, los 
+      investigadores pueden identificar patrones, mejorar las técnicas de procesamiento 
+      de señales y aumentar la robustez y la fiabilidad generales de los sistemas de 
+      posicionamiento GNSS.
+    </p>
+
+</body>
+
+{%endblock%}

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SNR Evolution Chart</title>
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+  // ... (Your convertRowsToLines, setAcceptedBands, and filerColumns functions) ...
+
+  let chartData; // Store the matrix data here
+
+  function drawChart() {
+    if (!chartData) {
+      console.log("Chart data not yet loaded."); //Handle data not being available yet.
+      return; //Do nothing until data is available
+    }
+
+    var full_data_array = chartData; // Use the data from HTML
+
+    [[[list_gps_L1, list_gps_L2, list_gps_L5, list_gps_other], [list_galileo_E1, list_galileo_E5, list_galileo_E6, list_galileo_other], [list_glonass_G1, list_glonass_G2, list_glonass_G3, list_glonass_other], [list_beidou_B1, list_beidou_B2, list_beidou_B3, list_beidou_other]], time_list] = full_data_array;
+
+
+    full_array_sorted = convertRowsToLines([time_list, list_gps_L1, list_gps_L2, list_gps_L5, list_gps_other, list_galileo_E1, list_galileo_E5, list_galileo_E6, list_galileo_other, list_glonass_G1, list_glonass_G2, list_glonass_G3, list_glonass_other, list_beidou_B1, list_beidou_B2, list_beidou_B3, list_beidou_other]);
+    console.log(time_list)
+    Headers_list = [['Time','L1', 'L2', 'L5', 'LO', 'E1', 'E5', 'E6', 'EO', 'G1', 'G2', 'G3', 'GO', 'B1', 'B2', 'B3', 'BO']]
+    var data_array = Headers_list.concat(full_array_sorted);
+    data_array = filerColumns(data_array, acceptedBands);
+    var datap = google.visualization.arrayToDataTable(data_array);
+
+    var options = {
+      hAxis: { title: 'Time' },
+      vAxis: {
+        title: 'Average SNR',
+        viewWindow: { min: 0 }
+      },
+      width: 1200,
+      height: 600
+    };
+
+    var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
+    chart.draw(datap, options);
+  }
+
+
+  $(document).ready(function() {
+    $("#submit1").click(function() {
+      // ... (Your existing checkbox handling code to populate list_bands and acceptedBands) ...
+    });
+
+    // Get the data from the HTML
+    const dataContainer = document.getElementById('data-container');
+    const dataString = dataContainer.dataset.chartData;
+
+    try {
+      chartData = JSON.parse(dataString);
+      console.log("Chart data loaded from HTML:", chartData);
+      google.charts.setOnLoadCallback(drawChart); //Draw chart after data is available
+
+    } catch (error) {
+      console.error("Error parsing chart data:", error);
+      // Handle the error (e.g., display an error message)
+    }
+  });
+
+  google.charts.load('current', { 'packages': ['corechart'] });
+
+</script>
+</head>
+<body>
+
+<div id="chart_div" style="width: 1200px; height: 600px;"></div>
+
+<div id="data-container" data-chart-data='[[[
+[10, 12, 15, 8],
+[11, 13, 16, 9],
+[12, 14, 17, 10]
+],
+[
+[15, 18, 20, 12],
+[16, 19, 21, 13],
+[17, 20, 22, 14]
+],
+[
+[20, 22, 25, 15],
+[21, 23, 26, 16],
+[22, 24, 27, 17]
+],
+[
+[25, 28, 30, 18],
+[26, 29, 31, 19],
+[27, 30, 32, 20]
+]],
+["00:00", "01:00", "02:00"]
+]'></div>
+
+<button id="submit1">Apply Filters</button>
+<input type="checkbox" id="CheckGalileoE1"> Galileo E1
+<input type="checkbox" id="CheckGalileoE5"> Galileo E5
+<input type="checkbox" id="CheckGalileoE6"> Galileo E6
+<input type="checkbox" id="CheckGalileoOther"> Galileo Other
+<input type="checkbox" id="CheckGPSL1"> GPS L1
+<input type="checkbox" id="CheckGPSL2"> GPS L2
+<input type="checkbox" id="CheckGPSL5"> GPS L5
+<input type="checkbox" id="CheckGPSOther"> GPS Other
+<input type="checkbox" id="CheckBeidouB1"> Beidou B1
+<input type="checkbox" id="CheckBeidouB2"> Beidou B2
+<input type="checkbox" id="CheckBeidouB3"> Beidou B3
+<input type="checkbox" id="CheckBeidouOther"> Beidou Other
+<input type="checkbox" id="CheckGlonassG1"> Glonass G1
+<input type="checkbox" id="CheckGlonassG2"> Glonass G2
+<input type="checkbox" id="CheckGlonassG3"> Glonass G3
+<input type="checkbox" id="CheckGlonassOther"> Glonass Other
+
+
+</body>
+</html>

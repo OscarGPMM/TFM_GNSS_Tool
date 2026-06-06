@@ -1,0 +1,60 @@
+
+{% extends "base.html" %}
+{% block content%}
+<div>
+<h1> Histórico de SNR </h1>
+</div>
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> </head> <body>
+
+<div id="chart_div" style="width: 1200px; height: 600px;"></div>
+
+<script>
+  google.charts.load('current', {packages: ['corechart', 'line']});
+
+  function drawLineColors(data) {
+    // No need to parse JSON here, data is already a JavaScript array
+    var data_array = [['Time', 'GP', 'GA','GB', 'GL']].concat(data); // Add header row
+
+    var datap = google.visualization.arrayToDataTable(data_array);
+
+    var options = {
+      hAxis: {
+        title: 'Time'
+      },
+      vAxis: {
+        title: 'Number of satellites per constellation',
+        viewWindow: {
+            min: 0
+        }
+      },
+      width: 1200,
+      height: 600,
+      colors: ['green', 'blue','yellow','red']
+    };
+
+    var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
+    chart.draw(datap, options);
+  }
+
+
+  // Sample data embedded in HTML (replace with your actual data)
+  const chartData = {{sats}}
+
+  google.charts.setOnLoadCallback(() => drawLineColors(chartData)); // Call drawLineColors with the data
+
+</script>
+    <p>
+
+      <h3> Importancia de este parámetro </h3>
+      Los datos históricos de la Relación Señal a Ruido (SNR) en GNSS son invaluables 
+      para comprender el comportamiento de la señal a largo plazo, refinar modelos de 
+      error, evaluar el rendimiento del receptor, optimizar el diseño del sistema y 
+      detectar amenazas emergentes. Al analizar las tendencias pasadas de SNR, los 
+      investigadores pueden identificar patrones, mejorar las técnicas de procesamiento 
+      de señales y aumentar la robustez y la fiabilidad generales de los sistemas de 
+      posicionamiento GNSS.
+    </p>
+
+{% endblock %}

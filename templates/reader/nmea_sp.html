@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content%}
+<div>
+<h1> Tabla con los datos de {{ tiempo }} </h1>
+</div>
+<table class="table table-hover">
+        <thead>
+            <tr>
+                <th>PRN</th>
+                <th>Constelación</th>
+                <th>SNR</th>
+                <th>Banda</th>
+                <th>Elevación</th>
+                <th>Azimuth</th>
+                <th>Validado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for sat in sat_list %}
+                <tr>
+                <td>{{ sat.prn }}</td>   
+                <td>{{ sat.const }}</td>
+                <td>{{ sat.snr }}</td>
+                <td>{{ sat.band }}</td>
+                <td>{{ sat.elevation }}</td>
+                <td>{{ sat.azimuth }}</td>
+                <td>{{ sat.val }}</td>
+
+                </tr>
+            {% endfor %}
+        </tbody>
+</table>
+{% endblock %}
