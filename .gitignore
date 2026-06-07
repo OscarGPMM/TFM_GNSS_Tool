@@ -1,11 +1,22 @@
-# Ignora todos los archivos de texto
-*.txt
+# Entorno virtual
+.venv/
 
-# Ignora los archivos relacionados a API keys
-.env
+# Caché de Python
+__pycache__/
+*.pyc
 
-# Ignora archivos de configuración SASS
-.sass-cache
-# Ignora archivos de bases de datos
-.db
+# Configuraciones de IDEs
+.vscode/
+.idea/
 
+# Bases de datos locales
+*.db
+'maindb.db, echo=False'
+
+# Archivos temporales generados en pruebas
+'Tabla L'
+'Tabla P'
+
+# Descomenta las siguientes líneas si estos directorios se generan solos al ejecutar el programa:
+# gnss_tles/
+# path_map_gnss/
