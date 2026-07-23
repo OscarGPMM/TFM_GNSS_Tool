@@ -1,5 +1,5 @@
 import model
-from sqlalchemy import create_engine, ForeignKey, Column, String, Integer, CHAR, MetaData, Table, inspect, delete
+from sqlalchemy import inspect
 from sqlalchemy.orm import sessionmaker
 from model import Satellite_h, Constellation_h, Error_h, Position_h
 import time as tt
@@ -14,8 +14,6 @@ class Storage:
         self.engine = engine
         self.Session = sessionmaker(bind=engine)
         self.session: None = self.Session()
-        self.commit = self.session.commit()
-        self.close = self.session.close()
         self.inspect = inspect
 
     def insert(self, data):
@@ -31,6 +29,17 @@ class Storage:
         self.session.add(element)
     def delete(self,element):
         self.session.delete(element)
+
+    def delete_all(self):
+        """Borra todo lo monitorizado: estado actual e histórico de cada tabla."""
+        for table in (
+            model.Position, model.Position_h,
+            model.Satellite, model.Satellite_h,
+            model.Constellation, model.Constellation_h,
+            model.Error, model.Error_h,
+        ):
+            self.session.query(table).delete()
+        self.session.commit()
 
     def element_existence(self,table):
         self.session.query(table).first()

@@ -22,14 +22,16 @@ class Controller:
         rp_lock: Gestiona la posición guardada
     """
 
-    def __init__(self, gps: Any, st: storage.Storage):
+    def __init__(self, gps: Any, st: storage.Storage, active_monitoring: str = 'N'):
         """
-        Args:  
+        Args:
             gps (serial.Serial): Conexión con los puertos usados
             st (storage.Storage): Conexión con el metodo de guardado
+            active_monitoring (str): Modo de conexión elegido ('U', 'T' o 'N')
         """
         self.gps = gps
         self.st = st
+        self.active_monitoring = active_monitoring
         self.rp_lock = Lock()
         self._real_position = model.RealPosition(40.49324671, -3.46449102, 662.913)
 
@@ -61,4 +63,28 @@ class Controller:
         """Gestiona la inserción de datos
         """
         self.st.insert(data)
+
+    def set_constellations(self, constellation: str) -> None:
+        """Activa/desactiva una constelación en el receptor.
+
+        No implementado todavía: la configuración real por UBX (ver los
+        comandos en Ublox_controller.py) requiere poder escribir en el
+        puerto serie, algo que GPS.py no expone aún. Por ahora solo registra
+        la petición para que el endpoint no falle.
+        """
+        print(f"[TODO] set_constellations('{constellation}') sin implementar: no se ha escrito nada al receptor")
+
+    def reset_ublox(self) -> None:
+        """Envía un cold start al receptor u-blox.
+
+        No implementado todavía, por el mismo motivo que set_constellations.
+        """
+        print("[TODO] reset_ublox() sin implementar: no se ha enviado ningún comando al receptor")
+
+    def reset_application(self) -> None:
+        """Reinicia el estado de la aplicación.
+
+        No implementado todavía.
+        """
+        print("[TODO] reset_application() sin implementar")
 

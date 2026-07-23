@@ -1,8 +1,9 @@
 # NMEA Class
 import math
 
-from functions_monitor import *
-from sqlalchemy import Column, String, Integer
+import numpy as np
+from functions_monitor import error_2d, error_3d, error_utm, lla2ecef, location
+from sqlalchemy import Column, String, Integer, Float
 from sqlalchemy.ext.declarative import declarative_base
 import time as tt
 
@@ -149,9 +150,9 @@ class Position(Base):
     __tablename__ = 'Position'
 
     time_of_message = Column("Time", Integer, primary_key=True)
-    lat = Column("Latitude", Integer)
-    long = Column("Longitude", Integer)
-    height = Column("Height", Integer)
+    lat = Column("Latitude", Float)
+    long = Column("Longitude", Float)
+    height = Column("Height", Float)
 
     def __init__(self, dg_lat: GGA, lat_direction: GGA, dg_long: GGA, long_direction: GGA, height: GGA, geoid: GGA):
         dg_lat = dg_lat
@@ -168,14 +169,14 @@ class Position(Base):
 
 class Error(Base):
     __tablename__ = 'Errors'
-    lat_err_m = Column("Error Lat (m)", Integer)
-    long_err_m = Column("Error Long (m)", Integer)
-    height_error = Column("Height Long (m)", Integer)
-    error_x = Column("Error X(m)", Integer)
-    error_y = Column("Error Y(m)", Integer)
-    error_z = Column("Error Z(m)", Integer)
+    lat_err_m = Column("Error Lat (m)", Float)
+    long_err_m = Column("Error Long (m)", Float)
+    height_error = Column("Height Long (m)", Float)
+    error_x = Column("Error X(m)", Float)
+    error_y = Column("Error Y(m)", Float)
+    error_z = Column("Error Z(m)", Float)
     row_id = Column("ID", Integer, primary_key=True)
-    time_of_message = Column('Time of message', Integer)
+    time_of_message = Column('Time of message', Float)
 
     def __init__(self, p: Position, r_p: RealPosition):
         self.error2 = error_2d(p.lat, p.long, p.height, r_p.real_lat, r_p.real_long, r_p.real_height)
@@ -191,13 +192,13 @@ class Error(Base):
 
 class Error_h(Base):
     __tablename__ = 'Errors_h'
-    lat_err_m_h = Column("Error Lat (m)", Integer)
-    long_err_m_h = Column("Error Long (m)", Integer)
-    height_error_h = Column("Height Long (m)", Integer)
-    error_x_h = Column("Error X(m)", Integer)
-    error_y_h = Column("Error Y(m)", Integer)
-    error_z_h = Column("Error Z(m)", Integer)
-    time_of_message = Column('Time', Integer)
+    lat_err_m_h = Column("Error Lat (m)", Float)
+    long_err_m_h = Column("Error Long (m)", Float)
+    height_error_h = Column("Height Long (m)", Float)
+    error_x_h = Column("Error X(m)", Float)
+    error_y_h = Column("Error Y(m)", Float)
+    error_z_h = Column("Error Z(m)", Float)
+    time_of_message = Column('Time', Float)
     time_key = Column('Time Key', Integer, primary_key=True)
 
     def __init__(self, er: Error):
@@ -222,7 +223,7 @@ class Satellite(Base):
     azimuth = Column("Azimuth", Integer)
     snr = Column("SNR", Integer)
     signalID = Column("Specific Frecuency Band", String)
-    time_of_message = Column("ToM", Integer)
+    time_of_message = Column("ToM", Float)
 
     def __init__(self, const, signal_ID, prn, elevation, azimuth, snr):
         self.const = const
@@ -278,9 +279,9 @@ class Position_h(Base):
     __tablename__ = 'Position_h'
 
     time_of_message = Column("Time", Integer, primary_key=True)
-    lat = Column("Latitude", Integer)
-    long = Column("Longitude", Integer)
-    height = Column("Height", Integer)
+    lat = Column("Latitude", Float)
+    long = Column("Longitude", Float)
+    height = Column("Height", Float)
 
     def __init__(self, pos: Position):
         self.lat = pos.lat
@@ -293,7 +294,7 @@ class Satellite_h(Base):
     __tablename__ = 'Satellites_h'
 
     time_prn_band = Column("Time + prn", String, primary_key=True)
-    time_of_message = Column("Time", Integer)
+    time_of_message = Column("Time", Float)
     const = Column("Constellation", String)
     prn = Column("PRN", Integer)
     prn_band = Column("Satellite ID", Integer)

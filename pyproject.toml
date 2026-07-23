@@ -1,0 +1,12 @@
+[tool.ruff]
+exclude = [".venv", "doc"]
+
+[tool.ruff.lint]
+# Classic pycodestyle + pyflakes rule set: real correctness issues
+# (unused imports/variables, undefined names, bare comparisons), not a full
+# style/modernization overhaul of a pre-existing codebase.
+select = ["E", "F"]
+ignore = [
+    "E501",  # line-too-long: this codebase has long-standing very long lines;
+             # not reformatting the whole repo just to add a linter.
+]

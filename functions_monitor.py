@@ -3,7 +3,6 @@
 Este modulo concentra casi todas las funciones de monitorización que realiza la aplicación. 
 """
 
-import os
 from statistics import mean
 import time
 import datetime
@@ -86,10 +85,11 @@ def error_3d(lat, long, height, real_lat, real_long, real_height):
     b = 6356752.314245  # in meters
     if isinstance(lat, float) and isinstance(long, float):
         lat_error = abs(real_lat - lat)
-        long_error = abs(real_long + long)
+        long_error = abs(real_long - long)
 
-        r_lat = a * b / (math.sqrt(a ** 2 * math.sin(lat) ** 2 + b ** 2 * math.cos(lat) ** 2))
-        r_long = -math.cos(lat) * r_lat
+        lat_rad = math.radians(lat)
+        r_lat = a * b / (math.sqrt(a ** 2 * math.sin(lat_rad) ** 2 + b ** 2 * math.cos(lat_rad) ** 2))
+        r_long = -math.cos(lat_rad) * r_lat
         lat_err_m = lat_error * (2 * math.pi * r_lat) / 360
         long_err_m = long_error * (2 * math.pi * r_long) / 360
         height_err_m = height - real_height
@@ -133,80 +133,52 @@ def lla2ecef(lat, long, alt):
     latitud-longitud-altitud al sistema ECEF
 
     Args:
-        lat (float): Latitud
-        long (float): Longitud
-        alt (float): Altitud
-    
-    Returns: 
+        lat (float): Latitud en grados decimales
+        long (float): Longitud en grados decimales
+        alt (float): Altitud en metros
+
+    Returns:
         posecef (list): Posicíon en el estado EFEC
     """
     a = 6378137.0  # in meters
     e = 0.081819190842622  # in meters
-    n_anomaly = a / (math.sqrt(1 - e ** 2 * math.sin(lat) ** 2))
+    lat_rad = math.radians(lat)
+    long_rad = math.radians(long)
+    n_anomaly = a / (math.sqrt(1 - e ** 2 * math.sin(lat_rad) ** 2))
 
-    x = (n_anomaly + alt) * math.cos(lat) * math.cos(long)
-    y = (n_anomaly + alt) * math.cos(lat) * math.sin(long)
-    z = ((1 - e ** 2) * n_anomaly + alt) * math.sin(lat)
+    x = (n_anomaly + alt) * math.cos(lat_rad) * math.cos(long_rad)
+    y = (n_anomaly + alt) * math.cos(lat_rad) * math.sin(long_rad)
+    z = ((1 - e ** 2) * n_anomaly + alt) * math.sin(lat_rad)
     posecef = [x, y, z]
 
     return posecef
 
 def error_2d(lat, long, height, real_lat, real_long, real_height):
-    """Funcion del error en 2 dimensiones
+    """Error norte/este/altura usando una aproximación de plano tangente local.
 
-    Coge los datos del error y te da el resultado del error en dos dimensiones
-    aunque en realidad llega a las 3 dimensiones
-    Args: 
-        lat (float): Latitud
-        long(float): Longitud
-        height (float): Altura
-        real_lat (float): Latitud real
-        real_long(float): Longitud real
-        real_height (float):Altura  real
-            
+    Args:
+        lat (float): Latitud en grados decimales
+        long (float): Longitud en grados decimales
+        height (float): Altura en metros
+        real_lat (float): Latitud real en grados decimales
+        real_long (float): Longitud real en grados decimales
+        real_height (float): Altura real en metros
+
+    Returns:
+        list: [error_norte_m, error_este_m, error_altura_m]
     """
+    lat_rad = math.radians(lat)
+    long_rad = math.radians(long)
+    real_lat_rad = math.radians(real_lat)
+    real_long_rad = math.radians(real_long)
 
-    lat = lat / 360 * 2 * math.pi
-    long = long / 360 * 2 * math.pi
-    real_lat = real_lat / 360 * 2 * math.pi
-    real_long = real_long / 360 * 2 * math.pi
-    n = 0
+    r_earth = 6378000  # radio esférico de la Tierra en metros
 
-    if isinstance(lat, float) and isinstance(long, float):
-        p1_ecef = lla2ecef(lat, long, height)
-        p2_ecef = lla2ecef(real_lat, real_long, real_height)
-        final_error = []
+    north_err_m = (lat_rad - real_lat_rad) * r_earth
+    east_err_m = (long_rad - real_long_rad) * r_earth * math.cos(lat_rad)
+    height_err_m = height - real_height
 
-        for n in range(3):
-            final_error.append((p2_ecef[n] - p1_ecef[n]))
-    else:
-        final_error = [0, 0, 0]
-
-    error2 = [(lat-real_lat)*6378000*math.cos(abs(lat)), \
-              (long - real_long)*6378000, height - real_height]
-
-    return error2
-
-# Modification of html
-def html_initial_disabled(state):
-    """desactiva el uso inicial del indice la pagina web
-
-    Se encarga de que el indicador inicial de la pagina en la interfaz este
-    desactivado
-    """
-    with open(os.path.join(os.getcwd(),'templates','base.html'), 'r') as html:
-
-        text = html.readlines()
-        if 'initial_page' in text[24]:
-            print('HTML might be modified')
-            if (state != 'N') and ('disabled' in text[24]):
-                text[24] = text[24].replace('"nav-link disabled"', '"nav-link "')
-            if (state == 'N') and ('disabled' not in text[24]):
-                text[24] = text[24].replace('"nav-link "', '"nav-link disabled"')
-
-    with open(os.path.join(os.getcwd(),'templates','base.html'), 'w') as html:
-
-        html.writelines(text)
+    return [north_err_m, east_err_m, height_err_m]
 
 # Functions specific to monitoring GUI
 def split_list_by_distance(input_list: list) -> list:

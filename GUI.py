@@ -1,11 +1,13 @@
-from flask import Flask, redirect, render_template_string, render_template, Response, request, url_for
+from flask import Flask, redirect, render_template_string, render_template, request
 from flask_cors import CORS
 import json
+import math
+import time
 import model
 import controller
+import numpy as np
 import time as im_time
 from sqlalchemy.orm import Session
-from model import *
 from functions_propagator import propagator, create_html_map, get_inview_sats , add_template_tags_map, plot3d, almanac_loader_show
 from functions_monitor import split_list_by_distance, list_matrix_constructor, date_to_internal_time
 from functions_nmea_reader import read_lines, convert_lines_to_clases, time_selecction, GSV_to_sat, GSV_to_sat_between, between_time_selecction, const_number_by_time, number_separation, average_snr, validator_el_az, GGA_position_time
@@ -26,6 +28,10 @@ def init_gui(c: controller.Controller):
     SECRET_KEY = os.urandom(32)
     app.config['SECRET_KEY'] = SECRET_KEY
     app.config['UPLOAD_FOLDER'] = os.path.join('static', 'uploaded_data')
+
+    @app.context_processor
+    def inject_monitor_status():
+        return {"monitor_disabled": c.active_monitoring == 'N'}
 
 
     # Paginas principales -----------------------------------------------------------------------------
@@ -81,10 +87,10 @@ def init_gui(c: controller.Controller):
 
     @app.route('/propagationtool/map')
     def map_plot(check_time,check_position,time,position,check_list):
-        if check_time == True:
-            time = 0 
-        
-        if check_position == True:
+        if check_time:
+            time = 0
+
+        if check_position:
             position = 0
 
         if time == 0:
@@ -125,7 +131,7 @@ def init_gui(c: controller.Controller):
 
     @app.route("/api/err", methods=["GET"])
     def get_mock_err():
-        err = RealPosition(1, 2, 3)
+        err = model.RealPosition(1, 2, 3)
         return err.__dict__
 
     # APIs of the end points
@@ -136,7 +142,6 @@ def init_gui(c: controller.Controller):
         satellites_dict = {}
 
         with Session(c.st.engine) as session:
-            position = session.query(model.Position).one()
             satellites = session.query(model.Satellite).all()
             satellites_dict = [{
                 "const": sat.const,
@@ -145,10 +150,13 @@ def init_gui(c: controller.Controller):
                 "azimuth": sat.azimuth,
                 "snr": sat.snr,
                 "band": sat.band,
-                "ver": verification( propagator, position, sat.prn, sat.elevation, sat.azimuth)
+                # TODO: implement verification against the propagator's predicted
+                # sky position (see validator_el_az in functions_nmea_reader.py for
+                # the equivalent already built for the NMEA reader tool).
+                "ver": None
             } for sat in satellites]
 
-        return satellites_dict
+        return json.dumps(satellites_dict)
 
     @app.route('/api/data/snr')
     def data_snr():
@@ -156,8 +164,8 @@ def init_gui(c: controller.Controller):
         data = []
 
         with Session(c.st.engine) as session:
-            for sat in session.query(Satellite):
-                if type(sat.snr) == int:
+            for sat in session.query(model.Satellite):
+                if isinstance(sat.snr, int):
                     data.append([sat.prn, sat.snr, sat.const, sat.band, sat.elevation, sat.azimuth])
 
         # Dump object to string
@@ -169,9 +177,9 @@ def init_gui(c: controller.Controller):
         list_all_satellites = []
 
         with Session(c.st.engine) as session:
-            for sat in session.query(Satellite_h).order_by(Satellite_h.time_of_message.asc()):
+            for sat in session.query(model.Satellite_h).order_by(model.Satellite_h.time_of_message.asc()):
                 if sat.snr != '':
-                    list_all_satellites.append(sat_cla(sat.prn_band, sat.band, sat.prn, sat.time_of_message, sat.const, sat.snr))
+                    list_all_satellites.append(model.sat_cla(sat.prn_band, sat.band, sat.prn, sat.time_of_message, sat.const, sat.snr))
         
         # In this function we get all the satellites divided by the time-stamp(Second term in the function)
         list_satellites_by_time = split_list_by_distance(list_all_satellites)
@@ -187,7 +195,8 @@ def init_gui(c: controller.Controller):
 
         with Session(c.st.engine) as session:
             errors = session.query(model.Error).first()
-            data = [errors.lat_err_m, errors.long_err_m]
+            if errors is not None:
+                data = [errors.lat_err_m, errors.long_err_m]
 
         # Dump object to string
         return json.dumps(data)
@@ -198,7 +207,7 @@ def init_gui(c: controller.Controller):
         data = []
         number_historic = 4000
         with Session(c.st.engine) as session:
-            for error in session.query(model.Error_h).order_by(Error_h.time_of_message.desc()).limit(number_historic).all():
+            for error in session.query(model.Error_h).order_by(model.Error_h.time_of_message.desc()).limit(number_historic).all():
                 data.append([error.lat_err_m_h, error.long_err_m_h])
 
         # Dump object to string
@@ -209,9 +218,8 @@ def init_gui(c: controller.Controller):
 
         data = []
         number_historic = 4000
-        time_column = []
         with Session(c.st.engine) as session:
-            for error in session.query(model.Error_h).order_by(Error_h.time_of_message.desc()).limit(number_historic).all():
+            for error in session.query(model.Error_h).order_by(model.Error_h.time_of_message.desc()).limit(number_historic).all():
                 Normalize_error_latlong = math.sqrt(
                     round((error.lat_err_m_h ** 2), 5) + round((error.long_err_m_h ** 2), 5))
                 Norminliize_error_cart = math.sqrt(
@@ -229,7 +237,7 @@ def init_gui(c: controller.Controller):
         const_h = []
 
         with Session(c.st.engine) as session:
-            for const in session.query(Constellation_h):
+            for const in session.query(model.Constellation_h):
                 const_h.append([const.time_of_message, const.number, const.tag])
 
         time = []
@@ -286,16 +294,15 @@ def init_gui(c: controller.Controller):
         prn_list = []
         per_constellation_sat = [[],[],[],[]] # GP, GA, GB, GL
         with Session(c.st.engine) as session:
-            for const in session.query(Constellation):
+            for const in session.query(model.Constellation):
                 data_sats.append([const.tag, const.number])
             data.append(data_sats)
-            for satellite in session.query(Satellite):
+            for satellite in session.query(model.Satellite):
                 if satellite.prn not in prn_list:
                     satellites.append(satellite) 
                     prn_list.append(satellite.prn)
             list_azimuth_elevation = [[satellite.azimuth, satellite.elevation] for satellite in satellites]
-            print(f'Satelites: {satellite}, PRNs: {prn_list}, Constelation: {per_constellation_sat}')
-            Total_DOP = dop_calculation(list_azimuth_elevation)
+            Total_DOP = dop_calculation(list_azimuth_elevation) if len(list_azimuth_elevation) > 4 else 0
 
             for sat in satellites:
                 if sat.const == 'GP':
@@ -331,7 +338,7 @@ def init_gui(c: controller.Controller):
             for pair in data:
                 lat1 = lat1 + pair[0]
                 long1 = long1 + pair[1]
-            geo_p = [lat1 / length, long1 / length]
+            geo_p = [lat1 / length, long1 / length] if length else [0, 0]
         return json.dumps(geo_p)
 
     
@@ -387,7 +394,7 @@ def init_gui(c: controller.Controller):
     @app.route("/monitor/chart/map_location")
     def map_location():
         with Session(c.st.engine) as session:
-            data = session.query(Position)
+            data = session.query(model.Position)
 
             location = [round(data[0].lat, 6), round(data[0].long, 6), round(data[0].height, 6)]
             limits = [location[1] + 1, location[0] - 1, location[1] - 1, location[0] + 1]
@@ -396,12 +403,12 @@ def init_gui(c: controller.Controller):
     # Controler -----------------------------------------------------------------------------------
     @app.route("/api/data", methods=["DELETE"])
     def delete_data():
-        c.st.delete()
+        c.st.delete_all()
         return "", 200
 
     @app.route("/api/data/delete")
     def delete_data_by_get():
-        c.st.delete()
+        c.st.delete_all()
         return "", 200
 
     @app.route("/api/ubx/cold_start")
@@ -423,15 +430,10 @@ def init_gui(c: controller.Controller):
     def error_handler(e):
         return redirect("/")
 
-    @app.route("/", defaults={'path': 'template_snr.html'})
-    @app.route('/<path:path>')
-    def webpage(path):
-        return app.send_static_file("gnss-dashboard/" + path)
-
     @app.route("/table/sat")
     def table_sat():
 
-        return render_template('template_sat_table.html')
+        return render_template('monitor/template_sat_table.html')
 
     @app.route("/controls/constellation/galileo")
     def control_galileo():

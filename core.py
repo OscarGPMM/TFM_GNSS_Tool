@@ -4,7 +4,8 @@ leyendo, guardando y enviando toda la información recivida al resto del program
 """
 
 import time as tt
-from model import LineManager, GGA, GLL, GSA, GSV, Position, Position_h, nmea2deg, Error, Error_h
+from model import LineManager, GGA, GLL, GSA, GSV, Position, Position_h, Error, Error_h
+from functions_monitor import nmea2deg
 from controller import Controller
 
 def core_loop(c: Controller) -> None:
@@ -115,6 +116,7 @@ def core_loop(c: Controller) -> None:
                     c.st.session.commit()
                 except Exception as clean_err:
                     c.st.session.rollback()
+                    print(f"⚠️ [Cleanup Error] Rollback ejecutado: {clean_err}")
                 time_to_save = current_time
 
         except Exception as e:

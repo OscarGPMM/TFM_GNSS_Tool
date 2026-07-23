@@ -12,14 +12,13 @@ import sys
 import time
 import logging
 import serial
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 import controller
 import model
 import storage
 import GUI
 import GPS
 from core import core_loop
-from functions_monitor import html_initial_disabled
 
 if os.path.exists("maindb.db"):
     os.remove("maindb.db")
@@ -27,6 +26,18 @@ else:
     print("The file does not exist")
 
 engine = create_engine("sqlite:///maindb.db", echo=False)
+
+@event.listens_for(engine, "connect")
+def _enable_wal_mode(dbapi_connection, connection_record):
+    """Permite que el hilo core_loop escriba sin bloquear las lecturas de Flask.
+
+    En modo journal por defecto (DELETE), SQLite bloquea a los lectores
+    mientras haya una escritura en curso; con WAL, lectores y el único
+    escritor pueden operar a la vez.
+    """
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.close()
 
 # Reciver position:
 basedir = os.path.abspath(os.path.dirname(__file__))
@@ -102,10 +113,8 @@ def main() -> None:
     elif active_monitoring == 'N':
         gps = GPS.Empty()
 
-    html_initial_disabled(active_monitoring)
-
     try:
-        c = controller.Controller(gps, st)
+        c = controller.Controller(gps, st, active_monitoring)
 
         if active_monitoring != 'N':
             main_thread = threading.Thread(target=core_loop, args=(c,))
