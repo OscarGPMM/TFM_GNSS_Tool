@@ -1,13 +1,11 @@
 
-/*
-Multiline comment
-*/
+let googleChartInstance = null;
+
 function loadData(callback){
-    $.get("/api/data/snr", callback)
+    $.get("/api/data/snr")
     .done(callback)
     .fail(function(error) {
         console.error("Error loading data:", error);
-        // Handle the error appropriately, e.g., show an error message to the user.
     });
 }
 
@@ -266,8 +264,10 @@ function drawBasic(data) {
 
         var datap = google.visualization.arrayToDataTable(data_array);
 
-        var chart = new google.visualization.ColumnChart(
-        document.getElementById('chart_div'));
+        if (!googleChartInstance) {
+            googleChartInstance = new google.visualization.ColumnChart(
+            document.getElementById('chart_div'));
+        }
 
                 /*
         Obtenining the time
@@ -301,7 +301,7 @@ function drawBasic(data) {
             legend: { position: "none" }
 
         };
-        chart.draw(datap, options);
+        googleChartInstance.draw(datap, options);
 
 }
 function setupPage(){

@@ -107,9 +107,8 @@ def dop_calculation(input_m) -> list:
     matrix = []
 
     for line in initial_m:
-
-        line[0] = math.radians(line[0])
-        line[1] = math.radians(line[1])
+        line[0] = math.radians((0 if line[0] == '' else float(line[0])))
+        line[1] = math.radians((0 if line[1] == '' else float(line[1])))
 
         matrix.append([math.sin(line[0])*math.cos(line[1]), math.cos(line[0])*math.cos(line[1]),\
                        math.sin(line[1]), 1])

@@ -293,8 +293,8 @@ def init_gui(c: controller.Controller):
                 if satellite.prn not in prn_list:
                     satellites.append(satellite) 
                     prn_list.append(satellite.prn)
-            
             list_azimuth_elevation = [[satellite.azimuth, satellite.elevation] for satellite in satellites]
+            print(f'Satelites: {satellite}, PRNs: {prn_list}, Constelation: {per_constellation_sat}')
             Total_DOP = dop_calculation(list_azimuth_elevation)
 
             for sat in satellites:

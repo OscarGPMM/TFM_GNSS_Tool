@@ -1,0 +1,19 @@
+# Entornos virtuales y dependencias externas
+.venv/
+
+# Caché de Python
+__pycache__/
+
+# Configuraciones de editores e IDEs
+.idea/
+.vscode/
+
+# Bases de datos locales (Consumen un contexto enorme si se indexan como texto)
+maindb.db
+maindb.db, echo=False
+
+# Archivos de texto sueltos o tablas que no son código fuente
+Tabla L
+Tabla P
+path_map_gnss
+

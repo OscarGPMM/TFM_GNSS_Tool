@@ -2,35 +2,35 @@
 {% block monitorBase%}
 <style>
   .centered-cell {
-    text-align: center; /* Center horizontally */
-    vertical-align: middle; /* Center vertically */
+    text-align: center;
+    /* Center horizontally */
+    vertical-align: middle;
+    /* Center vertically */
   }
 
   /* Optional: Add some padding for better visual appearance */
   .centered-cell {
-    padding: 5px; /* Adjust as needed */
+    padding: 5px;
+    /* Adjust as needed */
   }
 
-      /* Optional: Style the table itself if needed */
-      .google-visualization-table {
-          border-collapse: collapse; /* Prevents double borders */
-      }
-      .google-visualization-table td, .google-visualization-table th {
-          border: 1px solid #ccc; /* Add cell borders */
-      }
+  /* Optional: Style the table itself if needed */
+  .google-visualization-table {
+    border-collapse: collapse;
+    /* Prevents double borders */
+  }
+
+  .google-visualization-table td,
+  .google-visualization-table th {
+    border: 1px solid #ccc;
+    /* Add cell borders */
+  }
 </style>
-<head>
-    <title>Satélites visibles desde el CSE (Campus INTA Torrejón de Ardoz).</title>
-    <link rel="stylesheet" href="styles.css">
-    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-    <script src="/static/jquery.min.js"></script>
-    <script type="text/javascript" src="/static/table_sat.js"></script>
-</head>
-<body>
+
 <h1> Tabla de KPIs </h1>
 <div>
   <div id="table_div"></div>
 </div>
-</body>
 
-{%endblock%}
+<script type="text/javascript" src="/static/table_sat.js"></script>
+{% endblock %}

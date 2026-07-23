@@ -79,16 +79,20 @@ def main() -> None:
                         serial_port = "/dev/ttyACM0"
                     else:
                         serial_port = "/dev/ttyACM1"
-
+                print('---Intento de conexion con el puerto iniciada---')
                 connector = serial.Serial(serial_port, baudrate=9600, timeout=1)
+                print('---Conector con el puerto iniciada---')
+
                 gps = GPS.SerialGPS(connector)
+                print('---GPS Serial conectado---')
+
                 break
             except serial.SerialException:
                 attempts += 1
                 time.sleep(0.1)  # 100ms es más sano para la CPU
         else:
             print("Error: No se pudo conectar al GPS tras varios intentos.")
-        return  # Salimos de la función main para evitar que rompa más abajo
+            return  # Salimos de la función main para evitar que rompa más abajo
 
     elif active_monitoring == 'T':
         connector = socket.socket()

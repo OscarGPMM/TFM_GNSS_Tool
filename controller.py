@@ -9,7 +9,6 @@ el cold start y el reseteo. Ahora mismo solo controla la posición y el lector d
 # import codecs
 from threading import Lock
 import model
-import serial
 import storage
 from typing import Any # O el módulo específico de tu GPS
 class Controller:

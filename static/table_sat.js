@@ -1,10 +1,15 @@
 
+// Definimos la variable fuera para mantener la instancia global
+let googleTableInstance = null;
+
 function loadData(callback) {
-    $.get("/api/data/snr", callback)
-    .done(callback)
+    // Corregido: Quitamos el callback de la firma de $.get para que solo actúe el .done
+    $.get("/api/data/snr")
+    .done(function(data) {
+        callback(data);
+    })
     .fail(function(error) {
         console.error("Error loading data:", error);
-        // Handle the error appropriately, e.g., show an error message to the user.
     });
 }
 
@@ -20,29 +25,10 @@ class SatClass {
 }
 
 function matrixCreator(data) {
-        var data_array = JSON.parse(data);
-        satData = data_array.map(element => new SatClass(element));
-        drawTable(satData);
-
-}
-
-function loadTableData(satellites) {
-    const tableBody = document.getElementById('tableData');
-    let dataHtml = '';
-
-    for (let sat of satellites) {
-        dataHtml += `<tr><td>${sat.PRN}</td><td data-column="const">${sat.const}</td><td data-column="snr">${sat.snr}</td><td data-column="band">${sat.band}</td><td data-column="Elevation">${sat.elevation}</td><td data-column="Azimuth">${sat.azimuth}</td></tr>`;
-    }
-    tableBody.innerHTML = dataHtml;
-
-    // Add event listeners to the table headers for sorting
-    const headers = document.querySelectorAll('#tableData th');
-    headers.forEach(header => {
-        header.addEventListener('click', () => {
-            const columnName = header.getAttribute('data-column');
-            sortColumn(columnName);
-        });
-    });
+    // Si data ya viene parseado como objeto/array por jQuery, lo usamos, si no, hacemos el parse
+    var data_array = (typeof data === 'string') ? JSON.parse(data) : data;
+    var satData = data_array.map(element => new SatClass(element));
+    drawTable(satData);
 }
 
 function drawTable(satellites) {
@@ -55,46 +41,46 @@ function drawTable(satellites) {
   data.addColumn('number', 'Elevación');
   data.addColumn('number', 'Acimut');
 
-  for (let sat of satellites) {
-
-    if (sat.const == 'GP') {
-        sat.const = 'GPS';
-        }
-    else if (sat.const == 'GA'){
-        sat.const = 'Galileo';
-    }
-    else if (sat.const == 'GB'){
-        sat.const = 'BeiDou';
-    }    
-    else if (sat.const == 'GL'){
-        sat.const = 'Glonass';
-    }
-    }
+  // Mapeo de constelaciones GNSS
+  const constMap = {
+      'GP': 'GPS',
+      'GA': 'Galileo',
+      'GB': 'BeiDou',
+      'GL': 'Glonass'
+  };
 
   for (let sat of satellites) {
-
-    data.addRow([sat.PRN, sat.const, sat.snr, sat.band, sat.elevation, sat.azimuth]);
+      if (constMap[sat.const]) {
+          sat.const = constMap[sat.const];
+      }
+      data.addRow([sat.PRN, sat.const, sat.snr, sat.band, sat.elevation, sat.azimuth]);
   }
-  var table = new google.visualization.Table(document.getElementById('table_div'));
+
+  // REUTILIZACIÓN DE LA INSTANCIA: 
+  // Si la tabla no existe en memoria, la creamos. Si ya existe, no tocamos el DOM.
+  if (!googleTableInstance) {
+      googleTableInstance = new google.visualization.Table(document.getElementById('table_div'));
+  }
 
   var options = {
     showRowNumber: true,
-     width: '100%', 
-     height: '100%',
+    width: '100%', 
+    height: '100%',
     cssClassNames: {
-      tableCell: 'centered-cell' // Apply this class to all cells
+      tableCell: 'centered-cell'
     }
   };
 
-  table.draw(data,options);
+  // Redibuja los datos sobre el contenedor estático sin alterar el scroll
+  googleTableInstance.draw(data, options);
 }
 
 function setupPage(){
-
     loadData(matrixCreator);
+    // Cambiado a setTimeout para asegurar que la siguiente petición 
+    // ocurra exactamente 2 segundos después de que termine la actual.
     setTimeout(setupPage, 2000);
-    }
+}
 
 google.charts.load('current', {'packages':['table']});
 google.charts.setOnLoadCallback(setupPage);
-

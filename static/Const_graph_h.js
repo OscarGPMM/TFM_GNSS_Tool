@@ -2,12 +2,13 @@
 /*
 Multiline comment
 */
+let googleChartInstance = null;
+
 function loadData(callback){
-    $.get("/api/data/const_h", callback)
+    $.get("/api/data/const_h")
     .done(callback)
     .fail(function(error) {
         console.error("Error loading data:", error);
-        // Handle the error appropriately, e.g., show an error message to the user.
     });
 }
 
@@ -94,8 +95,10 @@ function drawLineColors(data) {
             colors: ['green', 'blue','yellow','red']
           };
 
-          var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
-          chart.draw(datap, options);
+          if (!googleChartInstance) {
+              googleChartInstance = new google.visualization.LineChart(document.getElementById('chart_div'));
+          }
+          googleChartInstance.draw(datap, options);
 
     }
 

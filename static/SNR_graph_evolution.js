@@ -1,10 +1,11 @@
 
+let googleChartInstance = null;
+
 function loadData(callback) {
-    $.get("/api/data/snr_evolution", callback)
+    $.get("/api/data/snr_evolution")
         .done(callback)
         .fail(function(error) {
             console.error("Error loading data:", error);
-            // Handle the error appropriately, e.g., show an error message to the user.
         });
 }
 
@@ -138,8 +139,10 @@ function drawChart(data) {
     height: 600
   };
 
-    var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
-    chart.draw(datap, options);
+    if (!googleChartInstance) {
+        googleChartInstance = new google.visualization.LineChart(document.getElementById('chart_div'));
+    }
+    googleChartInstance.draw(datap, options);
 
     };
 
