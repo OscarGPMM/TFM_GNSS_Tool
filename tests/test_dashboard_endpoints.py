@@ -53,15 +53,18 @@ class TestConstEndpoint:
         assert status.startswith("200")
         data_sats, dops = json.loads(body)
         assert data_sats == []
-        assert dops == [0, 0, 0, 0, 0]
+        # Below the 5-satellite minimum for a DOP solution -> guarded to a
+        # same-shaped [gdop,tdop,pdop,hdop,vdop]-of-zeros, not a bare 0
+        # (which used to make Const_graph.js's array indexing silently
+        # yield `undefined`).
+        assert dops == [[0, 0, 0, 0, 0]] * 5
 
     def test_returns_200_with_a_few_satellites(self, satellites_app):
         status, body = wsgi_get(satellites_app, "/api/data/const")
         assert status.startswith("200")
         data_sats, dops = json.loads(body)
         assert data_sats == [["GP", 2]]
-        # Below the 5-satellite minimum for a DOP solution -> guarded to 0.
-        assert dops == [0, 0, 0, 0, 0]
+        assert dops == [[0, 0, 0, 0, 0]] * 5
 
 
 class TestGeoPositionEndpoint:

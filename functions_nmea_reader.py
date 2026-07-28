@@ -3,10 +3,11 @@ import os
 import re
 import datetime
 import time
-import pandas as pd
 import pytz
+from class_propagator import SatProjection
+from functions_monitor import nmea2deg
 from model import GSV_S, GSA_S, GGA_S, GLL_S, sat_nmea
-from functions_propagator import propagator, get_inview_sats, SatProjection
+from functions_propagator import propagator, get_inview_sats
 
 def read_lines():
     """Lee las lineas generales recividas por el receptor
@@ -14,7 +15,11 @@ def read_lines():
     Se encarga de leer las lineas del receptor, organizarlas e intentar calificarlas
     segun sus clases. solo devulelve las lineas
     """
-    with open(file=os.path.join(os.getcwd(), 'static','uploaded_data','nmea_file.nmea'))\
+    # Anclado al directorio del propio módulo (no al cwd del proceso), para
+    # coincidir con dónde GUI.py guarda el fichero subido independientemente
+    # de con qué cwd se haya arrancado la app.
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    with open(file=os.path.join(base_dir, 'static','uploaded_data','nmea_file.nmea'))\
     as nmea_file:
         lines = nmea_file.readlines()
 
@@ -91,8 +96,9 @@ def time_selecction(lista: list, time_selected: str) -> list:
                 sat info: {mesage.Sat_Info}')
 
 
-    print(f'Diferencia en tiempo: \
-          {time.gmtime(float(list_of_mesages_same_time[0].ToM)/1000)}')
+    if list_of_mesages_same_time:
+        print(f'Diferencia en tiempo: \
+              {time.gmtime(float(list_of_mesages_same_time[0].ToM)/1000)}')
 
     return list_of_mesages_same_time
 
@@ -119,7 +125,7 @@ def between_time_selecction(lista: list, time_selected_1: str, time_selected_2: 
     for mesage in lista:
         if v:
             v = False
-        if seconds_selected_time_1 < float(mesage.ToM)/1000 < seconds_selected_time_2:
+        if seconds_selected_time_1 <= float(mesage.ToM)/1000 <= seconds_selected_time_2:
             list_of_mesages_same_time.append(mesage)
 
     return list_of_mesages_same_time
@@ -192,14 +198,8 @@ def GGA_position_time(GGA_list: list, time_selected: str) -> list:
 
         if abs((float(line.ToM)/1000) - seconds_selected_time) <= time_dif:
 
-            lat_degree = float(str(line.Lat + 10000)[1:3])
-            long_degree = float(str(line.Long + 10000)[1:3])
-
-            lat_mins = float(str(line.Lat + 10000)[3:])
-            long_mins = float(str(line.Long + 10000)[3:])
-
-            lat = str(lat_degree + lat_mins/60)
-            long = str(long_degree + long_mins/60)
+            lat = str(nmea2deg(line.Lat))
+            long = str(nmea2deg(line.Long))
 
             if line.Lat_Di == 'S':
                 lat = '-' + lat
@@ -208,7 +208,7 @@ def GGA_position_time(GGA_list: list, time_selected: str) -> list:
                 long = '-' + long
 
             location = [lat, long]
-            time_dif = float(line.ToM)/1000 - seconds_selected_time
+            time_dif = abs(float(line.ToM)/1000 - seconds_selected_time)
     return location
 
 def const_number_by_time(sat_list: list) -> list:
@@ -346,43 +346,12 @@ def validator_el_az(sat_list: list, time_of_propagation: str, position: str) -> 
 
     print(time_of_propagation, position)
 
-    sat_l_prn = []
-    sat_l_const = []
-    sat_l_ele = []
-    sat_l_azi = []
-
-    sat_p_prn = []
-    sat_p_const = []
-    sat_p_ele = []
-    sat_p_azi = []
-
-    for sat_l in sat_list:
-        sat_l_prn.append(sat_l.prn)
-        sat_l_const.append(sat_l.const)
-        sat_l_ele.append(sat_l.elevation)
-        sat_l_azi.append(sat_l.azimuth)
-
-    for sat_p in satlist_in_view:
-        sat_p_c = SatProjection(sat_p[0], sat_p[1], sat_p[2])
-        sat_p_prn.append(sat_p_c.prn)
-        sat_p_const.append(sat_p_c.const)
-        sat_p_ele.append(sat_p_c.elev)
-        sat_p_azi.append(sat_p_c.azim)
-
-    data_sat_l = pd.DataFrame({'PRN': sat_l_prn, 'Constelacion': sat_l_const,\
-    'Elevación': sat_l_ele, 'Azimut': sat_l_azi})
-    data_sat_p = pd.DataFrame({'PRN': sat_p_prn, 'Constelacion': sat_p_const,\
-    'Elevación': sat_p_ele, 'Azimut': sat_p_azi})
-
-    data_sat_l.to_csv('Tabla L')
-    data_sat_p.to_csv('Tabla P')
-
     for sat_l in sat_list:
         for sat_p in satlist_in_view:
-            assert type(sat_l) == sat_nmea, 'El satelite no es de la clase sat_nmea'
+            assert isinstance(sat_l, sat_nmea), 'El satelite no es de la clase sat_nmea'
             sat_p = SatProjection(sat_p[0], sat_p[1], sat_p[2])
 
-            if (sat_l.prn in sat_p.prn) and (sat_l.const == sat_p.const) and\
+            if (sat_l.prn == sat_p.prn) and (sat_l.const == sat_p.const) and\
             (abs(float(sat_l.elevation) - float(sat_p.elev)) < 10) and\
             (abs(float(sat_l.azimuth) - float(sat_p.azim)) < 10):
 

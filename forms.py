@@ -7,13 +7,13 @@ Ya estan definidas las principales propiedades de las formas a traves de flask_w
 from flask_wtf import FlaskForm
 from wtforms import StringField, BooleanField, SubmitField
 from wtforms.validators import Regexp
-from flask_wtf.file import FileField, FileRequired
+from flask_wtf.file import FileField, FileRequired, FileAllowed
 
 class PropagationInfo(FlaskForm):
     """Forma de la información en la propagación. 
     """
     time_field = StringField('Momento de estudio',\
-        validators=[Regexp('^$|[0-9]{4}-[0-9]{2}-[0-9]{2} *[0-9]{2}:[0-9]{2}:[0-9]*$',\
+        validators=[Regexp('^$|[0-9]{4}-[0-9]{2}-[0-9]{2} +[0-9]{2}:[0-9]{2}:[0-9]*$',\
             message='Introduce el formato correcto en el tiempo del propagador general')])
     position_field = StringField('Posición ',\
         validators=[Regexp('^$|.*,.*,.*',\
@@ -28,7 +28,7 @@ class PropagationAlmanac(FlaskForm):
     """Forma de propagación por almanac.
     """
     time_field = StringField('Momento de estudio ',\
-        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} *[0-9]{2}:[0-9]{2}:[0-9]*$',\
+        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} +[0-9]{2}:[0-9]{2}:[0-9]*$',\
             message='Introduce el formato correcto en el tiempo del propagador de Almanac')])
     submit_file = SubmitField('Cargar Archivo ')
 
@@ -74,14 +74,17 @@ class InputAlmanac(FlaskForm):
 class InputNmea(FlaskForm):
     """Forma de elección del archivo de nmea
     """
-    selected_nmea_file = FileField(validators=[FileRequired()])
+    selected_nmea_file = FileField(validators=[
+        FileRequired(),
+        FileAllowed(['nmea', 'txt', 'log'], message='Solo se aceptan ficheros .nmea, .txt o .log'),
+    ])
     submit_file = SubmitField('Cargar Archivo ')
 
 class SpNmea(FlaskForm):
     """Forma de cargar información de satélites
     """
     time_field = StringField('Momento de estudio ',\
-        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} *[0-9]{2}:[0-9]{2}:[0-9]*$',\
+        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} +[0-9]{2}:[0-9]{2}:[0-9]*$',\
             message='Introduce el formato correcto en el tiempo del propagador nmea')])
     submit_satellites = SubmitField('Cargar satélites ')
 
@@ -89,10 +92,10 @@ class RangeTimeNmea(FlaskForm):
     """Forma de carga de historicos de los satelites en vista del archivo NMEA
     """
     time_field_1 = StringField('Tiempo inicial',\
-        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} *[0-9]{2}:[0-9]{2}:[0-9]*$',\
+        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} +[0-9]{2}:[0-9]{2}:[0-9]*$',\
             message='Introduce el formato correcto en el tiempo inicial')])
     time_field_2 = StringField('Tiempo final',\
-        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} *[0-9]{2}:[0-9]{2}:[0-9]*$',\
+        validators=[Regexp('[0-9]{4}-[0-9]{2}-[0-9]{2} +[0-9]{2}:[0-9]{2}:[0-9]*$',\
             message='Introduce el formato correcto en el tiempo final')])
 
     submit_satellite_information_const = SubmitField('Cargar número de satelites ')

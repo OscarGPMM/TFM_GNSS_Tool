@@ -17,65 +17,30 @@ import math as mt
 import xml.etree.ElementTree as ET
 import pyproj
 import os
-from sv_prn_list import *
-from entorno import *
-from class_propagator import TLELines, SatLongLat, SatRawTheoricalPosition, SatelliteAlmanacRads, SatelliteAlmanacSemi, SatProjection
+from entorno import R, D_R, R_D, MAP_GNSS_TEMPLATE, Elip_mu, Elip_we
+from class_propagator import TLELines, SatLongLat, SatRawTheoricalPosition, SatelliteAlmanacRads, SatelliteAlmanacSemi
 # Definition of all the funciton and clases that are key for the aplication
+
+CELESTRAK_GNSS_TLE_URL = 'https://celestrak.org/NORAD/elements/gp.php?GROUP=gnss&FORMAT=tle'
+GNSS_TLE_CACHE_FILE = os.path.join('static', 'uploaded_data', 'gnss_tles.txt')
 
 # Propagator functions
 
-def Epoch_to_UTC(Epoch):
-    year = int(Epoch[0:2])
-    day = int(Epoch[2:5])
-    day_fraction = float(Epoch[5:-1])
-    hour = int(day_fraction*24)
-    mins = int((day_fraction*24-hour)*60)
-    seconds = day_fraction*24*60*60 - int(day_fraction*24*60-int(day_fraction))*60
-    return [year,day,hour,mins,seconds]
-
-def gregorian_to_julian(year, month, day, hour, minute, second):
-    """Converts a Gregorian date to a Julian date.
-
-    Args:
-        year: The Gregorian year (e.g., 2023).
-        month: The Gregorian month (1-12).
-        day: The Gregorian day (1-31).
-
-    Returns:
-        The Julian date corresponding to the given Gregorian date.
-    """
-
-
-    if month <= 2:
-        year -= 1
-        month += 12
-
-    a = int(year / 100)
-    b = a - int(a / 4)
-    c = int(year / 400)
-    d = int((month + 1) * 30)
-    e = int(day)
-    jd_day = e - 2 + (b + c) + int(365.25 * (year - a)) + int(d)
-
-    frac = ((second/60 + minute)/60 + hour)/24
-    jd_day = jd_day + frac
-    return jd_day
-
-def extract_and_save_url_content(url, output_filename):
+def extract_and_save_url_content(url, output_filename, timeout=10):
     """Coge y salva el contenido de la url
 
-    Recoge la informacion de l API y la introduce en nuestro codigo
+    Recoge la informacion de l API y la introduce en nuestro codigo. Deja
+    que cualquier fallo de red (timeout, DNS, HTTP de error) se propague al
+    llamador en vez de tragárselo, para que el fallback de "usar el último
+    fichero disponible" en propagator()/plot3d() se ejecute de verdad.
 
     Args:
         url: The URL of the webpage.
         output_filename: The name of the output text file.
+        timeout: Segundos antes de abandonar la petición HTTP.
     """
-    try:
-        response = requests.get(url)
-        response.raise_for_status()  # Raise exception for unsuccessful requests
-    except requests.exceptions.RequestException as e:
-        print(f"An error occurred: {e}")
-        return
+    response = requests.get(url, timeout=timeout)
+    response.raise_for_status()  # Raise exception for unsuccessful requests
 
     soup = BeautifulSoup(response.content, 'html.parser')
 
@@ -87,16 +52,6 @@ def extract_and_save_url_content(url, output_filename):
         file.write(text_content)
 
     print(f"Extracted content saved to: {output_filename}")
-
-def cartesian_from_spherical(p):
-    p = np.asanyarray(p,dtype=float)
-    q = np.empty_like(p)
-    r_sin_theta = p[...,0] * np.sin(p[..., 1])
-    q[..., 0] = np.cos(p[..., 0]) * r_sin_theta
-    q[..., 1] = np.sin(p[..., 2]) * r_sin_theta
-    q[..., 2] = p[..., 0] * np.cos(p[..., 1])
-
-    return q
 
 def angle_between_2_vectors(v1,v2):
 
@@ -179,7 +134,11 @@ def TLE_reader(file_path: str, JDtime: float):
 
     # Find the number of satellites
     number_of_sats = len(file_lines)/3
-    assert((number_of_sats - int(number_of_sats)) == 0 )
+    if number_of_sats != int(number_of_sats):
+        raise ValueError(
+            f"'{file_path}' no tiene un número de líneas múltiplo de 3 "
+            f"(fichero TLE incompleto o corrupto)"
+        )
 
     # Get the matrix to suport:
     elements = []
@@ -189,17 +148,16 @@ def TLE_reader(file_path: str, JDtime: float):
         element = TLELines(file_lines[n*3],file_lines[n*3+1],file_lines[n*3+2])
         elements.append(element)
 
-    o = True
-    i = True
     for sat in elements:
 
-        assert TLE_checker(sat.line1, sat.line2, wgs72)
+        if not TLE_checker(sat.line1, sat.line2, wgs72):
+            raise ValueError(f"TLE inválido para {sat.line0.strip()}")
         satellite = Satrec.twoline2rv(sat.line1, sat.line2)
         e,r,v = satellite.sgp4(JDtime, 0.0)
 
-        if i:
-            stats = cartesian_to_spherical(r[0], r[1], r[2])
-            i = False
+        if e != 0:
+            print(f"⚠️ SGP4 no pudo propagar {sat.line0.strip()} (código de error {e}), satélite omitido")
+            continue
 
         r,v = TEME_to_ITRF(JDtime,np.array(r),np.array(v))
 
@@ -214,33 +172,6 @@ def cart2sph(x, y, z):
     az = 360*mt.atan2(y, x)/(2*np.pi)  # phi
     return r, elev, az
 
-def cartesian_to_spherical(x, y, z):
-    """
-    Converts Cartesian coordinates (x, y, z) to spherical coordinates (r, theta, phi).
-
-    Args:
-        x: The x-coordinate.
-        y: The y-coordinate.
-        z: The z-coordinate.
-
-    Returns:
-        A tuple (r, theta, phi) representing the spherical coordinates, where:
-        r: The radial distance.
-        theta: The azimuthal angle (in radians, measured 
-        from the positive x-axis, counterclockwise).
-        phi: The polar angle (in radians, measured from the positive z-axis).
-    """
-
-    r = mt.sqrt(x**2 + y**2 + z**2)
-
-    if r == 0:
-        return 0, 0, 0  # Handle the origin case
-
-    theta = mt.atan2(y, x)
-    phi = mt.acos(z / r)
-
-    return r, theta, phi
-
 def propagator(time_given=0)-> list:
     """De un tiempo dado devuelve el estado de todos los satelites
 
@@ -251,15 +182,12 @@ def propagator(time_given=0)-> list:
         time_given (float): EL momento de estudio en el que queremos sacar los satelites
     Returns: Posicion de los satelites en efec y en lat-long
     """
+    gnss_tle_filename = GNSS_TLE_CACHE_FILE
     try:
-        celestrack_url =\
-        'https://celestrak.org/NORAD/elements/gp.php?GROUP=gnss&FORMAT=tle' 
-        gnss_tle_filename = 'gnss_tles'
-        extract_and_save_url_content(celestrack_url,gnss_tle_filename)
+        extract_and_save_url_content(CELESTRAK_GNSS_TLE_URL, gnss_tle_filename)
     except Exception as e:
-        print('Uso del ultimo fichero disponible para el calculo de '\
-        'la posicion del los satelites')
-        pass
+        print(f'No se pudo descargar el TLE ({e}); '\
+        'se usa el ultimo fichero disponible para el calculo de la posicion de los satelites')
 
     # Times
     # Obtaining curerrent time in seconds
@@ -414,26 +342,14 @@ def add_template_tags_map(html_file):
 
 def plot3d(fpath=os.path.join("templates","propagation","map_3d_gnss.html")):
 
+    gnss_tle_filename = GNSS_TLE_CACHE_FILE
     try:
-        celestrack_url =\
-        'https://celestrak.org/NORAD/elements/gp.php?GROUP=gnss&FORMAT=tle' # Link to obtain the data 
-        gnss_tle_filename = 'gnss_tles'
-        extract_and_save_url_content(celestrack_url,gnss_tle_filename)
+        extract_and_save_url_content(CELESTRAK_GNSS_TLE_URL, gnss_tle_filename)
     except Exception as e:
-        print('Uso del ultimo fichero disponible para el calculo de' \
-        'la posicion del los satelites')
-        pass
+        print(f'No se pudo descargar el TLE ({e}); '\
+        'se usa el ultimo fichero disponible para el calculo de la posicion de los satelites')
 
-    seconds_now = datetime.datetime.now(datetime.UTC).second +\
-    (datetime.datetime.now(datetime.UTC).minute +\
-    (datetime.datetime.now(datetime.UTC).hour +\
-    (datetime.datetime.weekday(datetime.datetime.today()) + 2)*24)*60)*60
-
-    # For the time, two options. You can select the time you want to see or you can use the current time wich is the default.
-    time_selected = Time(datetime.datetime(2024,6,7,13,30,40))
-    jd_selected = time_selected.jd
-
-    #Current day for georgian and fraction 
+    #Current day for georgian and fraction
     date_now = datetime.datetime.now(datetime.UTC)
     time_now = Time(date_now, format='datetime', scale='utc')
     jd_now = time_now.jd
@@ -478,15 +394,7 @@ def plot3d(fpath=os.path.join("templates","propagation","map_3d_gnss.html")):
         ecef_z.append(satelites.position[2]*1000)
 
         pos_es = cart2sph(satelites.position[0],satelites.position[1],satelites.position[2])
-        
-        """
-        This one is not in use. I dont know why it fails.
-        transformer = pyproj.Transformer.from_crs(
-            {"proj":'geocent', "ellps":'WGS84', "datum":'WGS84'},
-            {"proj":'latlong', "ellps":'WGS84', "datum":'WGS84'},
-            )
-        lon1, lat1, alt1 = transformer.transform(satelites.position[0],satelites.position[1],satelites.position[2])
-        """
+
         sat_location = SatLongLat(satelites.name,pos_es[2],pos_es[1],pos_es[0])
         sat_longlat_class.append(sat_location)
 
@@ -573,11 +481,12 @@ def add_template_tags_map_3d(html_file):
 def solve_kepler(m, e):
     "Find E such that M = E - e sin E."
     assert(0 <= e < 1), f'Fallo en la anomalia excenrica. e tiene que estar entre 0 y 1 y es {e}'
-    # Número de vueltas: 
 
-    n = 1 if m > 0 else -1
     m = m % (np.pi * 2)
-    f = lambda anomalia_e: (anomalia_e - np.abs(e)*np.sin(anomalia_e) - m)
+
+    def f(anomalia_e):
+        return anomalia_e - np.abs(e)*np.sin(anomalia_e) - m
+
     anomalia_e = m
     tolerance = 1e-10 
     resto = 1
@@ -596,32 +505,21 @@ def extrapolate(sat: SatelliteAlmanacRads,time_prop=3600):
         t_k = t_k + 604800
 
     # Paso 2: Calculo de la anomalia media
-    anomalia_media = sat.m0 + (np.sqrt(Elip_mu / np.pow(sat.a,3) + sat.delt_n)) * t_k
-    # Paso 3: Calculo de la anomalia excentrica 
+    anomalia_media = sat.m0 + (np.sqrt(Elip_mu / np.pow(sat.a,3)) + sat.delt_n) * t_k
+    # Paso 3: Calculo de la anomalia excentrica
     anomalia_e = solve_kepler(anomalia_media,sat.ecc)
 
     # Paso 4: Calculo de la anomalia verdadera
-    
-    v_k = np.arctan((np.sqrt(1 - mt.pow(sat.ecc, 2)) * np.sin(anomalia_e)) / (np.cos(anomalia_e) - sat.ecc))
-     
-    if ((np.sin(v_k)-np.sin(anomalia_e)) > 0.01) or ((np.cos(v_k)-np.cos(anomalia_e)) > 1):
-        v_k = v_k + np.pi
-        
-    rest = abs(v_k) + abs(anomalia_e)
+    v_k = np.arctan2(np.sqrt(1 - mt.pow(sat.ecc, 2)) * np.sin(anomalia_e), np.cos(anomalia_e) - sat.ecc)
 
-    if abs(v_k - anomalia_e) > 0.1 and abs(2*np.pi-rest) > 0.1: 
-         v_k = np.pi + v_k
-    assert np.sin(v_k)-np.sin(anomalia_e) < 0.01 and np.cos(v_k)-np.cos(anomalia_e), f'Anomalia verdadera: {v_k}, Anomalia Excentrica: {anomalia_e}, Anomalia media: {anomalia_media}'
-    
-
-    # Paso 5: Calculo de del argumeto de latitud 
-    u_k = sat.w + v_k + sat.c_uc * np.cos(2 * (sat.w + v_k)) + sat.c_us * np.cos(2 * (sat.w + v_k))
+    # Paso 5: Calculo de del argumeto de latitud
+    u_k = sat.w + v_k + sat.c_uc * np.cos(2 * (sat.w + v_k)) + sat.c_us * np.sin(2 * (sat.w + v_k))
 
     # Paso 6: Calculo de la distancia radial
-    r_k = sat.a * (1 - sat.ecc * np.cos(anomalia_e) + sat.c_rc * np.cos(2 * (sat.w + v_k)) + sat.c_rs * np.cos(2 * (sat.w + v_k)))
+    r_k = sat.a * (1 - sat.ecc * np.cos(anomalia_e)) + sat.c_rc * np.cos(2 * (sat.w + v_k)) + sat.c_rs * np.sin(2 * (sat.w + v_k))
 
     # Paso 7: Calculo de la inclinacion
-    i_k = sat.i + sat.idot * t_k + sat.c_ic * np.cos(2 * (sat.w + v_k)) + sat.c_is * np.cos(2 * (sat.w + v_k))
+    i_k = sat.i + sat.idot * t_k + sat.c_ic * np.cos(2 * (sat.w + v_k)) + sat.c_is * np.sin(2 * (sat.w + v_k))
 
     # Paso 8: Calculo de la Longitud del nodo ascendente
     long_k = sat.omega0 + (sat.omegaDot - Elip_we) * t_k - Elip_we * sat.t0a
@@ -635,13 +533,6 @@ def extrapolate(sat: SatelliteAlmanacRads,time_prop=3600):
 
     return state_vector
 
-def cart2sph(x, y, z):
-    x_plus_y = x ** 2 + y ** 2
-    r = mt.sqrt(x_plus_y + z ** 2)  # r
-    elev = 360 * mt.atan2(z, mt.sqrt(x_plus_y))/(2 * np.pi)  # theta
-    az = 360 * mt.atan2(y, x)/(2 * np.pi)  # phi
-    return r, elev, az
-
 def rotation_matrix(theta):
 
     R1 = np.array([[1,0,0],[0,np.cos(theta),np.sin(theta)],[0,-np.sin(theta),np.cos(theta)]])
@@ -652,12 +543,13 @@ def rotation_matrix(theta):
 
     return R1, R2, R3
 
-def almanac_loader()-> None:
+def almanac_loader(time_selected: str)-> None:
     """Archivo para cargar el almanac.
-    
+
     Carga los archivos del almanac de Galileo obtenidos del gsc.
 
-    Args: 
+    Args:
+        time_selected: Momento de estudio, formato '%Y-%m-%d %H:%M:%S'.
 
     Returns:
         Satellite_position:
@@ -666,10 +558,10 @@ def almanac_loader()-> None:
 
     """
 
-    seconds_now = datetime.datetime.now(datetime.UTC).second + \
-    (datetime.datetime.now(datetime.UTC).minute + (datetime.datetime.now(datetime.UTC).hour + \
-    (datetime.datetime.weekday(datetime.datetime.today()) + 1)*24)*60)*60
-    seconds_selected_time = seconds_now
+    parsed_time = datetime.datetime.strptime(' '.join(time_selected.split()), '%Y-%m-%d %H:%M:%S')
+    seconds_selected_time = parsed_time.second + \
+    (parsed_time.minute + (parsed_time.hour + \
+    (parsed_time.weekday() + 1)*24)*60)*60
 
     tree = ET.parse(os.path.join('static','uploaded_data','Almanac.xml'))
     root = tree.getroot()
@@ -694,8 +586,6 @@ def almanac_loader()-> None:
     pd_raw_statusE5a  = []
     pd_raw_statusE5b  = []
     pd_raw_statusE1B  = []
-
-    n = 0
 
     for stage in root:
         if stage.tag == 'body':
@@ -784,8 +674,6 @@ def almanac_loader()-> None:
         ecef_y.append(pos.item(1))
         ecef_z.append(pos.item(2))
 
-        pos_es = cart2sph(pos.item(0),pos.item(1),pos.item(2))
-
         transformer = pyproj.Transformer.from_crs(
             {"proj":'geocent', "ellps":'WGS84', "datum":'WGS84'},
             {"proj":'latlong', "ellps":'WGS84', "datum":'WGS84'},
@@ -805,13 +693,6 @@ def almanac_loader()-> None:
         'Lat':Sat_lat,
         'Alt':Sat_alt
     }
-    Exentricity = []
-    Semimajor_Axis = []
-    Inclination = []
-    Longitude_of_ascending_node= []
-    Argument_of_periapsis= []
-    Mean_anomlay = []
-
     return Satellite_position
 
 def almanac_loader_show(time_selected):
@@ -827,12 +708,13 @@ def almanac_loader_show(time_selected):
 def rotation_matrix_propagation(pos: np.array)-> np.array:
     """Determina la matriz de rotacion.
 
-    Dado un vector generamos el sistema de coordenadas correspondiente para que 
-    sea x el vector posision. Usamos la transformacion z,y,x, con giros alpha, beta y gamma
+    Dado un vector genera el triedro local (x = posicion/"up", y y z en el
+    plano tangente, con z apuntando al norte) y construye la matriz de
+    rotacion apilando esos tres ejes normalizados como filas, de forma que
+    rotation_matrix @ v expresa v en el sistema de referencia local.
 
-    Args: 
-        pos (np.array):Vector del sistema de coordenadas
-
+    Args:
+        pos (np.array): Vector del sistema de coordenadas
 
     Returns:
         rotation_matrix (np.array): Matriz de rotación a usar en los cambios de coordenadas
@@ -842,40 +724,16 @@ def rotation_matrix_propagation(pos: np.array)-> np.array:
     pro_z = project_vector_on_plane(np.array([0,0,10]), pos)
     pro_y = -np.cross(pro_x, pro_z)
 
-    axis_x = np.array([1, 0, 0])
-    axis_y = np.array([0, 1, 0])
-    axis_z = np.array([0, 0, 1])
+    e_x = pro_x / np.linalg.norm(pro_x)
+    e_y = pro_y / np.linalg.norm(pro_y)
+    e_z = pro_z / np.linalg.norm(pro_z)
 
-    def r_z(alpha: float) -> np.array: 
-        return  np.array([[np.cos(alpha), -np.sin(alpha), 0], [np.sin(alpha), np.cos(alpha), 0], [0, 0, 1]])
-    
-    def r_y(beta: float) -> np.array: 
-        return np.array([[np.cos(beta), 0, -np.sin(beta)],[0, 1, 0],[np.sin(beta), 0, np.cos(beta)]])
-    
-    def r_x(gamma: float) -> np.array:
-        return np.array([[1, 0, 0], [0, np.cos(gamma), -np.sin(gamma)], [0, np.sin(gamma), np.cos(gamma)]])
-
-    v_beta = project_vector_on_plane(pos, axis_y)
-    beta = angle_between_2_vectors(v_beta, axis_x)
-
-    beta = beta if (v_beta[2]) < 0 else (-beta)
-
-    pro_x = np.linalg.matmul(r_y(beta), pro_x)
-
-    alpha = -np.arctan2(pro_x[1], pro_x[0])
-
-    pro_x = np.linalg.matmul(r_z(alpha), pro_x)
-
-    rotation_matrix = np.linalg.matmul(r_z(alpha), r_y(beta))
+    rotation_matrix = np.array([e_x, e_y, e_z])
     assert np.round(np.matmul(rotation_matrix, pos)[0], 3) == np.round(np.linalg.norm(pos), 3), f'Elemento de x {np.matmul(rotation_matrix, pos)[0]} no coincide con matriz rotada {np.linalg.norm(pos)}'
     return rotation_matrix
 
 def main():
-    # Pruebas de concepto
-    # Aquí irian todos los asserts
-
-    s = SatProjection('GPS nombre del satelite numero (13)', 12.4, 23.0)
-    # rotation_matrix_propagation(np.array([3681, 2506, 4555]))
+    pass
 
 if __name__=='__main__':
     main()

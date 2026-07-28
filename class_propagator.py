@@ -1,11 +1,10 @@
 """Modulo donde van las clases del propagador
 """
 
-import numpy as np
 import re
-from sv_prn_list import *
-from entorno import *
+import numpy as np
 from dataclasses import dataclass
+from sv_prn_list import gal_sat_info_prn, glo_sat_info_prn
 # Definition of all the funciton and clases that are key for the aplication
 
 # Propagator project
@@ -13,39 +12,20 @@ from dataclasses import dataclass
 # Propagator class for the construction of the two main functions
 
 class TLELines:
-    """Clases del estilo TLE de las lineas para poder clasificarlas y usarlas.
+    """Las 3 lineas de un TLE (nombre + las 2 lineas de elementos orbitales).
 
-    Esta clase nos sirve para traducir las lineas de TLE a un lenguaje simple
-    serparado por identificadores usados en el propagador.
+    sgp4.api.Satrec.twoline2rv hace su propio parseo de line1/line2; esta
+    clase solo agrupa las 3 lineas tal cual, sin reparsear sus campos.
 
     Attributes:
-        line0: Linea 0
-        line1: Linea 0
+        line0: Linea 0 (nombre del satélite)
+        line1: Linea 1
         line2: Linea 2
     """
     def __init__(self, line0: str, line1: str, line2: str):
-            self.line0 = line0.strip()
-            self.line1 = line1
-            self.line2 = line2
-
-            # Parseo estándar TLE por posiciones exactas de caracteres
-            self.catalog_number = line1[2:7].strip()
-            self.security_classification = line1[7]
-            self.international_designator = line1[9:17].strip()
-            self.epoch = line1[18:32].strip()
-            self.FTDoMM = line1[33:43].strip()       # Primera derivada del movimiento medio
-            self.STDoMM = line1[44:52].strip()       # Segunda derivada
-            self.BSTARDragTerm = line1[53:61].strip()
-            self.efemeris_type = line1[62]
-            self.element_number = line1[64:68].strip()
-
-            self.inclination = float(line2[8:16])
-            self.RAAN = float(line2[17:25])
-            self.Eccentricity = float("." + line2[26:33]) # El TLE omite el punto decimal inicial
-            self.Argument_of_perigee = float(line2[34:42])
-            self.Mean_anomaly = float(line2[43:51])
-            self.Mean_motion = float(line2[52:63])
-            self.Revolution_at_epoch = int(line2[63:68])
+        self.line0 = line0.strip()
+        self.line1 = line1
+        self.line2 = line2
 
 class SatRawTheoricalPosition:
     def __init__(self, name: str, position: np.ndarray, velocity: np.ndarray):
@@ -183,10 +163,14 @@ class SatProjection:
             
         prn_info = match.group(1).strip()
 
-        if self.const == 'GP': return prn_info
-        if self.const == 'GB': return prn_info
-        if self.const == 'GL': return glo_sat_info_prn(prn_info)
-        if self.const == 'GA': return gal_sat_info_prn(self.name)
+        if self.const == 'GP':
+            return prn_info
+        if self.const == 'GB':
+            return prn_info
+        if self.const == 'GL':
+            return glo_sat_info_prn(prn_info)
+        if self.const == 'GA':
+            return gal_sat_info_prn(self.name)
         return 'Nan'
 
     def __repr__(self) -> str:

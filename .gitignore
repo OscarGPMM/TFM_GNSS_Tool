@@ -17,6 +17,8 @@ __pycache__/
 'Tabla L'
 'Tabla P'
 
-# Descomenta las siguientes líneas si estos directorios se generan solos al ejecutar el programa:
-# gnss_tles/
+# Caché de TLEs descargados de CelesTrak (se regenera solo al usar el propagador)
+static/uploaded_data/gnss_tles.txt
+
+# Descomenta la siguiente línea si este directorio se genera solo al ejecutar el programa:
 # path_map_gnss/

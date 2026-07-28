@@ -27,7 +27,12 @@ def init_gui(c: controller.Controller):
 
     SECRET_KEY = os.urandom(32)
     app.config['SECRET_KEY'] = SECRET_KEY
-    app.config['UPLOAD_FOLDER'] = os.path.join('static', 'uploaded_data')
+    # Ruta absoluta y anclada al directorio del script: los puntos de lectura
+    # (os.path.exists/open más abajo, y functions_nmea_reader.read_lines())
+    # y de escritura (file_saved.save(...)) deben coincidir sin depender del
+    # cwd del proceso en el momento de arrancar la app.
+    app.config['UPLOAD_FOLDER'] = os.path.join(os.path.abspath(os.path.dirname(__file__)), 'static', 'uploaded_data')
+    app.config['MAX_CONTENT_LENGTH'] = 20 * 1024 * 1024  # 20 MB por fichero subido
 
     @app.context_processor
     def inject_monitor_status():
@@ -63,7 +68,7 @@ def init_gui(c: controller.Controller):
         elif form_almanac.submit_file.data and form_almanac.validate():
             file_saved = form_input_almanac.select_almanac_file.data
             file_saved.filename = 'Almanac.xml'
-            file_saved.save(os.path.join(os.path.abspath(os.path.dirname(__file__)), app.config['UPLOAD_FOLDER'], secure_filename(file_saved.filename)))
+            file_saved.save(os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(file_saved.filename)))
             almanac_loader_show(form_almanac.time_field.data)
 
         else: 
@@ -255,7 +260,7 @@ def init_gui(c: controller.Controller):
                 if info[2] == 'GL':
                     const_numbers[3].append(info[1])
 
-            if info[0] in time:
+            else:
 
                 if info[2] == 'GP':
                     const_numbers[0].append(info[1])
@@ -302,7 +307,7 @@ def init_gui(c: controller.Controller):
                     satellites.append(satellite) 
                     prn_list.append(satellite.prn)
             list_azimuth_elevation = [[satellite.azimuth, satellite.elevation] for satellite in satellites]
-            Total_DOP = dop_calculation(list_azimuth_elevation) if len(list_azimuth_elevation) > 4 else 0
+            Total_DOP = dop_calculation(list_azimuth_elevation) if len(list_azimuth_elevation) > 4 else [0, 0, 0, 0, 0]
 
             for sat in satellites:
                 if sat.const == 'GP':
@@ -317,10 +322,10 @@ def init_gui(c: controller.Controller):
                 if sat.const == 'GL':
                     per_constellation_sat[3].append([sat.azimuth, sat.elevation])
 
-            GP_DOP = dop_calculation(per_constellation_sat[0])  if len(per_constellation_sat[0]) > 4 else 0
-            GA_DOP = dop_calculation(per_constellation_sat[1])  if len(per_constellation_sat[1]) > 4 else 0
-            GB_DOP = dop_calculation(per_constellation_sat[2])  if len(per_constellation_sat[2]) > 4 else 0
-            GL_DOP = dop_calculation(per_constellation_sat[3])  if len(per_constellation_sat[3]) > 4 else 0
+            GP_DOP = dop_calculation(per_constellation_sat[0])  if len(per_constellation_sat[0]) > 4 else [0, 0, 0, 0, 0]
+            GA_DOP = dop_calculation(per_constellation_sat[1])  if len(per_constellation_sat[1]) > 4 else [0, 0, 0, 0, 0]
+            GB_DOP = dop_calculation(per_constellation_sat[2])  if len(per_constellation_sat[2]) > 4 else [0, 0, 0, 0, 0]
+            GL_DOP = dop_calculation(per_constellation_sat[3])  if len(per_constellation_sat[3]) > 4 else [0, 0, 0, 0, 0]
 
             data.append([Total_DOP, GP_DOP, GA_DOP, GB_DOP, GL_DOP])
 
@@ -394,10 +399,14 @@ def init_gui(c: controller.Controller):
     @app.route("/monitor/chart/map_location")
     def map_location():
         with Session(c.st.engine) as session:
-            data = session.query(model.Position)
+            position = session.query(model.Position).first()
 
-            location = [round(data[0].lat, 6), round(data[0].long, 6), round(data[0].height, 6)]
-            limits = [location[1] + 1, location[0] - 1, location[1] - 1, location[0] + 1]
+            if position is None:
+                # Normal state before the receiver's first GPS fix.
+                location = [0, 0, 0]
+            else:
+                location = [round(position.lat, 6), round(position.long, 6), round(position.height, 6)]
+            limits = [location[1] - 1, location[0] - 1, location[1] + 1, location[0] + 1]
         return render_template('monitor/template_map.html', location=location, limits=limits)
 
     # Controler -----------------------------------------------------------------------------------
@@ -462,9 +471,30 @@ def init_gui(c: controller.Controller):
     # Paginas lector -----------------------------------------------------------------------------
         # NMEA tool 
 
+    def _nmea_file_time_bounds(filepath):
+        """Primer/último timestamp (segundos) del fichero NMEA subido.
+
+        Devuelve (0, 0) si el fichero está vacío o la última/primera línea
+        no tiene el campo numérico de timestamp esperado, en vez de dejar
+        que el IndexError/ValueError tumbe la petición.
+        """
+        with open(filepath, 'r') as file:
+            lines = file.readlines()
+
+        if not lines:
+            return 0, 0
+
+        try:
+            beg_time = float(lines[0].split(',')[-1]) / 1000
+            end_time = float(lines[-1].split(',')[-1]) / 1000
+        except ValueError:
+            return 0, 0
+
+        return beg_time, end_time
+
     @app.route('/nmeatool', methods=['GET','POST'])
     def nmea_tool():
-        
+
         nmea_form = InputNmea()
         sp_form = SpNmea(request.form)
         range_form = RangeTimeNmea(request.form)
@@ -472,36 +502,23 @@ def init_gui(c: controller.Controller):
         beg_time = 0
         end_time = 0
 
-        errors = None 
+        errors = None
         error = None
 
-        if os.path.exists(os.path.join('static', 'uploaded_data', 'nmea_file.nmea')): 
-            with open(os.path.join('static', 'uploaded_data', 'nmea_file.nmea'), 'r') as file:
-                lines = file.readlines()
+        nmea_file_path = os.path.join(app.config['UPLOAD_FOLDER'], 'nmea_file.nmea')
 
-                beg_line = lines[0]
-                end_line = lines[-1]
+        if os.path.exists(nmea_file_path):
+            beg_time, end_time = _nmea_file_time_bounds(nmea_file_path)
 
-
-                beg_time = float(beg_line.split(',')[-1])/1000
-                end_time = float(end_line.split(',')[-1])/1000
-
-        # Nos metemos en el archivo para asegurar que los datos proprcionaodos cumplen con los requisitos 
+        # Nos metemos en el archivo para asegurar que los datos proprcionaodos cumplen con los requisitos
         if nmea_form.submit_file.data:
             file_saved = nmea_form.selected_nmea_file.data
             file_saved.filename = 'nmea_file.nmea'
-            file_saved.save(os.path.join(os.path.abspath(os.path.dirname(__file__)), app.config['UPLOAD_FOLDER'], secure_filename(file_saved.filename)))
-           
-            with open(os.path.join('static', 'uploaded_data', 'nmea_file.nmea'), 'r') as file:
-                lines = file.readlines()
+            file_saved.save(os.path.join(app.config['UPLOAD_FOLDER'], secure_filename(file_saved.filename)))
 
-                beg_line = lines[0]
-                end_line = lines[-1]
+            beg_time, end_time = _nmea_file_time_bounds(nmea_file_path)
 
-                beg_time = float(beg_line.split(',')[-1])/1000
-                end_time = float(end_line.split(',')[-1])/1000
-
-        elif sp_form.submit_satellites.data and sp_form.validate() and os.path.exists(os.path.join('static', 'uploaded_data', 'nmea_file.nmea')):
+        elif sp_form.submit_satellites.data and sp_form.validate() and os.path.exists(nmea_file_path):
 
             if (beg_time <= date_to_internal_time(sp_form.time_field.data) <= end_time):
 
@@ -513,7 +530,7 @@ def init_gui(c: controller.Controller):
 
                 return satellites_nmea_reader(list_of_satellites, sp_form.time_field.data)
 
-        elif range_form.submit_satellite_information_const.data and os.path.exists(os.path.join('static', 'uploaded_data', 'nmea_file.nmea')) and range_form.validate():
+        elif range_form.submit_satellite_information_const.data and os.path.exists(nmea_file_path) and range_form.validate():
          
             if (beg_time <= date_to_internal_time(range_form.time_field_1.data) <= date_to_internal_time(range_form.time_field_2.data) <= end_time):
           
@@ -521,7 +538,7 @@ def init_gui(c: controller.Controller):
              
                 return nmea_hist_number(list_of_sats)
             
-        elif range_form.submit_satellite_information_snr.data and range_form.validate() and os.path.exists(os.path.join('static', 'uploaded_data', 'nmea_file.nmea')) and (beg_time <= date_to_internal_time(range_form.time_field_1.data) <= date_to_internal_time(range_form.time_field_2.data) <= end_time):
+        elif range_form.submit_satellite_information_snr.data and range_form.validate() and os.path.exists(nmea_file_path) and (beg_time <= date_to_internal_time(range_form.time_field_1.data) <= date_to_internal_time(range_form.time_field_2.data) <= end_time):
            
             if (beg_time <= date_to_internal_time(range_form.time_field_1.data) <= date_to_internal_time(range_form.time_field_2.data) <= end_time):
 
@@ -538,24 +555,25 @@ def init_gui(c: controller.Controller):
 
         return render_template('reader/input_nmea.html', form=nmea_form, form_sp=sp_form, form_range=range_form, error=error)
 
-    @app.route('/nmeatool/nmea_sp')
-    def satellites_nmea_reader(list_sat, tiempo): 
+    # Not routed: only ever called internally, as plain functions, from
+    # nmea_tool() above - registering them as separate @app.route endpoints
+    # let any direct GET to these URLs crash with a TypeError (they require
+    # positional args a bare route request never supplies).
+    def satellites_nmea_reader(list_sat, tiempo):
         return render_template('reader/nmea_sp.html', sat_list=list_sat, tiempo=tiempo)
-    
-    @app.route('/nmeatool/nmea_hist_number')
+
     def nmea_hist_number(list_of_sats):
         sats = number_separation(const_number_by_time(list_of_sats))
-        for i in range(len(sats)): 
+        for i in range(len(sats)):
             sats[i][0] = [im_time.gmtime(sats[i][0]).tm_hour, im_time.gmtime(sats[i][0]).tm_min, im_time.gmtime(sats[i][0]).tm_sec]
         return render_template('reader/nmea_hist_number.html', sats=sats)
 
-    @app.route('/nmeatool/nmea_hist_snr')
     def nmea_hist_snr(list_of_sats):
         sats = average_snr(const_number_by_time(list_of_sats))
-        for i in range(len(sats)): 
+        for i in range(len(sats)):
             sats[i][0] = [im_time.gmtime(sats[i][0]).tm_hour, im_time.gmtime(sats[i][0]).tm_min, im_time.gmtime(sats[i][0]).tm_sec]
-        
-        return render_template('reader/nmea_hist_number.html', sats=sats)
+
+        return render_template('reader/nmea_hist_snr.html', sats=sats)
 
     return app
 
