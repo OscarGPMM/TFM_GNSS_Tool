@@ -16,7 +16,7 @@ import numpy as np
 import pytest
 
 from dop import calculate_elevation_azimuth
-from entorno import Elip_mu, Elip_we, R
+from variables_enviroment import Elip_mu, Elip_we, R
 from functions_propagator import extrapolate, in_view_satellites, rotation_matrix, solve_kepler
 
 

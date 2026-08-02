@@ -17,7 +17,7 @@ import math as mt
 import xml.etree.ElementTree as ET
 import pyproj
 import os
-from entorno import R, D_R, R_D, MAP_GNSS_TEMPLATE, Elip_mu, Elip_we
+from variables_enviroment import R, D_R, R_D, MAP_GNSS_TEMPLATE, Elip_mu, Elip_we
 from class_propagator import TLELines, SatLongLat, SatRawTheoricalPosition, SatelliteAlmanacRads, SatelliteAlmanacSemi
 # Definition of all the funciton and clases that are key for the aplication
 

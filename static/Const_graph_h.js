@@ -74,25 +74,33 @@ function drawLineColors(data) {
             full_data_array[i][0] = secondsToUTC(full_data_array[i][0])
           }
 */
-          var data_array = [['Tiempo', 'GPS', 'Galileo','BeiDuou', 'Glonass']].concat(full_data_array);
+          var data_array = [['Tiempo', 'GPS', 'Galileo','BeiDou', 'Glonass']].concat(full_data_array);
           var datap = google.visualization.arrayToDataTable(data_array);
 
           console.log(full_data_array[1])
           var options = {
+            backgroundColor: '#131C2E',
+            titleTextStyle: { color: '#E7ECF3' },
             hAxis: {
               title: 'Tiempo',
-
+              textStyle: { color: '#E7ECF3' },
+              titleTextStyle: { color: '#E7ECF3' },
+              gridlines: { color: '#28344A' },
             },
             vAxis: {
-              title: 'Número de satélites por cosntelación',
+              title: 'Número de satélites por constelación',
+              textStyle: { color: '#E7ECF3' },
+              titleTextStyle: { color: '#E7ECF3' },
+              gridlines: { color: '#28344A' },
               viewWindow: {
                   min: 0
               },
 
             },
+            legend: { textStyle: { color: '#E7ECF3' } },
             width: 1200,
             height: 600,
-            colors: ['green', 'blue','yellow','red']
+            colors: [GNSS_CONST_COLORS.GP, GNSS_CONST_COLORS.GA, GNSS_CONST_COLORS.GB, GNSS_CONST_COLORS.GL]
           };
 
           if (!googleChartInstance) {

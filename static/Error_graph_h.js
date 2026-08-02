@@ -37,15 +37,17 @@ function drawChart_h(data) {
 
         console.log(max_val);
         let options = {
-            title: 'Error',
-            hAxis: {title: 'Latitud (m)', minValue: -val*1.5, maxValue: val*1.5},
-            vAxis: {title: 'Longitud (m)', minValue: -val*1.5, maxValue: val*1.5},
+            title: 'Error de posición (m)',
+            backgroundColor: '#131C2E',
+            titleTextStyle: { color: '#E7ECF3' },
+            hAxis: {title: 'Error Este-Oeste (m)', minValue: -val*1.5, maxValue: val*1.5, textStyle: { color: '#E7ECF3' }, titleTextStyle: { color: '#E7ECF3' }, gridlines: { color: '#28344A' }},
+            vAxis: {title: 'Error Norte-Sur (m)', minValue: -val*1.5, maxValue: val*1.5, textStyle: { color: '#E7ECF3' }, titleTextStyle: { color: '#E7ECF3' }, gridlines: { color: '#28344A' }},
             legend: 'none',
             width: 1200,
             height: 600
         };
         // Concatenate header and data arrays
-        let data_array_with_headers = [['Latitud', 'Longitud']].concat(data_array);
+        let data_array_with_headers = [['Error Este-Oeste (m)', 'Error Norte-Sur (m)']].concat(data_array);
 
         // Create data table
         let dataTable = google.visualization.arrayToDataTable(data_array_with_headers);

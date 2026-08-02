@@ -36,10 +36,10 @@ function drawTable(satellites) {
 
   data.addColumn('string', 'PRN');
   data.addColumn('string', 'Constelación');
-  data.addColumn('number', 'SNR');
+  data.addColumn('number', 'SNR (dB-Hz)');
   data.addColumn('string', 'Banda');
-  data.addColumn('number', 'Elevación');
-  data.addColumn('number', 'Acimut');
+  data.addColumn('number', 'Elevación (°)');
+  data.addColumn('number', 'Acimut (°)');
 
   // Mapeo de constelaciones GNSS
   const constMap = {

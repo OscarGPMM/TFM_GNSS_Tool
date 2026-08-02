@@ -354,17 +354,16 @@ class LineManager:
         overdone_sats = session.query(Satellite).filter((Satellite.time_of_message + 5)< tt.time()).all()
         
         if overdone_sats:
-            for overdone_sat in overdone_sats: 
+            for overdone_sat in overdone_sats:
                 session.delete(overdone_sat)
-                
-                #Eliminamos los satelites de las listas: 
+
+                #Eliminamos los satelites de las listas:
 
                 constellation_remove = session.query(Constellation).filter(Constellation.tag == f"{overdone_sat.const}").first()
-                constellation_remove.satellites_prn = constellation_remove.satellites_prn.replace(str(overdone_sat.prn),'')
-                constellation_remove.satellites_prn = constellation_remove.satellites_prn.replace(',,',',')
-                
-                if constellation_remove.satellites_prn[0]==',': 
-                    constellation_remove.satellites_prn = constellation_remove.satellites_prn[1:]  
+                if constellation_remove:
+                    remaining_prns = [prn for prn in constellation_remove.satellites_prn.split(',')
+                                       if prn and prn != str(overdone_sat.prn)]
+                    constellation_remove.satellites_prn = ','.join(remaining_prns)
 
 
         if exist_tab_const:

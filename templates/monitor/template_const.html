@@ -1,36 +1,49 @@
 {% extends "activetool.html" %}
-{% block monitorBase %}  
-  <head>
-    <title>Número de satélites en vista y DOP de las constelaciones</title>
-  </head>
+{% block monitorBase %}
+  <style>
+    .google-visualization-table {
+      border-collapse: collapse;
+    }
 
-  <body>
+    .google-visualization-table td,
+    .google-visualization-table th {
+      border: 1px solid var(--line);
+    }
+
+    .google-visualization-table,
+    .google-visualization-table td,
+    .google-visualization-table th,
+    .google-visualization-table tr {
+      background-color: var(--panel);
+      color: var(--fog);
+    }
+  </style>
+
   <h1>Número de satélites en vista</h1>
- 
+
+    <script type="text/javascript" src="/static/gnss_colors.js"></script>
     <script type="text/javascript" src="/static/Const_graph.js"></script>
     <div id="chart_div" style="min-height: 600px;"></div>
     <br>
     <br>
 
     <div id="table_div" style="min-height: 200px;"></div>
+    <p><small>GDOP/TDOP/PDOP/HDOP/VDOP son valores adimensionales (no llevan unidad); cuanto más bajos, mejor es la geometría de los satélites.</small></p>
     <br>
     <br>
 
     <h3>Relevancia del parámetro</h3>
 
       <div>
-        El número de satélites del Sistema Global de Navegación por Satélite (GNSS) 
-        visibles para un receptor influye directamente en la precisión y fiabilidad 
-        de las determinaciones de posición.  Generalmente, más satélites a la vista 
-        conducen a una mayor precisión debido a la mejor trilateración y a una menor 
-        Dilución de la Precisión (DOP). Además, tener múltiples satélites aumenta 
-        la probabilidad de recibir señales fuertes e ininterrumpidas, incluso en 
-        entornos desafiantes. Esta redundancia también mejora la integridad del 
-        sistema al permitir que el receptor detecte y mitigue errores. Conocer el 
-        número de satélites a la vista es crucial para diversas aplicaciones, desde 
-        vehículos autónomos y drones hasta topografía y construcción, donde el 
-        posicionamiento preciso es primordial.
+        El gráfico de barras muestra, en tiempo real, cuántos satélites de cada
+        constelación (GPS, Galileo, BeiDou, Glonass) está viendo el receptor ahora
+        mismo; la tabla inferior traduce esa geometría en los cinco valores de
+        Dilución de la Precisión (DOP) — GDOP, TDOP, PDOP, HDOP y VDOP — tanto
+        combinando todas las constelaciones como para cada una por separado.
+        Como referencia orientativa para HDOP/PDOP: por debajo de 2 la geometría es
+        excelente, entre 2 y 5 buena, entre 5 y 10 moderada (posiciones menos
+        fiables), y por encima de 10 la geometría es pobre y la posición calculada
+        puede no ser de confianza. Más satélites bien repartidos por el cielo
+        (no agrupados en una sola zona) es lo que hace bajar el DOP.
     </div>
-  </body>
-</html>
 {% endblock %}

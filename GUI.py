@@ -16,7 +16,7 @@ from werkzeug.utils import secure_filename
 import os
 from datetime import datetime
 from dop import dop_calculation
-from entorno import MAP_GNSS_TEMPLATE
+from variables_enviroment import MAP_GNSS_TEMPLATE
 
 # TODO: Actualizar la función de verificacion para validar la posición del satelite en el sistema de monitorización
 

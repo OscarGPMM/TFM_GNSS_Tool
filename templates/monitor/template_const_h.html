@@ -1,10 +1,5 @@
 {% extends "activetool.html" %}
 {% block monitorBase%}
-  <head>
-    <title>Histórico de Constelaciones</title>
-  </head>
-
-  <body>
     <!--Div that will hold the bar chart-->
 
     <!--
@@ -16,19 +11,18 @@
       {% endautoescape %}
     </script>
     -->
+    <script type="text/javascript" src="/static/gnss_colors.js"></script>
     <script type="text/javascript" src="/static/Const_graph_h.js"></script>
     <h1>Histórico de constelaciones</h1>
     <div id="chart_div"></div>
     <p>
       <h3>Relevancia del parámetro</h3>
-      Los datos históricos sobre la cantidad de satélites GNSS en visibilidad son
-      invaluables para el análisis de tendencias a largo plazo, la evaluación del
-      rendimiento y la investigación científica. Estos datos permiten la identificación 
-      de problemas del sistema, la evaluación del rendimiento del receptor y el desarrollo 
-      de modelos predictivos. Al analizar las tendencias pasadas, los investigadores 
-      pueden comprender el impacto de varios factores, incluyendo la salud del sistema, 
-      los cambios ambientales y las perturbaciones ionosféricas, en la disponibilidad y 
-      precisión de la señal GNSS.
+      Este gráfico muestra la evolución temporal, durante la sesión de monitorización
+      actual, del número de satélites en vista por constelación, a diferencia del
+      gráfico de barras "en vivo" de la pestaña Constelaciones. Es útil para detectar
+      patrones que un valor puntual no revela: caídas repentinas de una constelación
+      completa (posible pérdida de señal por obstrucción), constelaciones que tardan
+      en adquirir satélites al iniciar la sesión, o una tendencia sostenida a la baja
+      que podría anticipar problemas de DOP.
     </p>
-  </body>
 {%endblock%}

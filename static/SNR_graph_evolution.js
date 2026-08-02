@@ -125,16 +125,24 @@ function drawChart(data) {
   var datap = google.visualization.arrayToDataTable(data_array);
 
   var options = {
+    backgroundColor: '#131C2E',
+    titleTextStyle: { color: '#E7ECF3' },
     hAxis: {
       title: 'Tiempo',
-
+      textStyle: { color: '#E7ECF3' },
+      titleTextStyle: { color: '#E7ECF3' },
+      gridlines: { color: '#28344A' },
     },
     vAxis: {
-      title: 'Media de SNR',
+      title: 'Media de SNR (dB-Hz)',
+      textStyle: { color: '#E7ECF3' },
+      titleTextStyle: { color: '#E7ECF3' },
+      gridlines: { color: '#28344A' },
       viewWindow: {
           min: 0
       },
     },
+    legend: { textStyle: { color: '#E7ECF3' } },
     width: 1200,
     height: 600
   };

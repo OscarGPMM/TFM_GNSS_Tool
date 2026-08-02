@@ -1,30 +1,18 @@
-<!-- Load the AJAX API -->
 {% extends "activetool.html" %}
 {% block monitorBase%}
-<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-
-<!-- Load jQuery before Error_graph.js -->
-<script src="/static/jquery.min.js"></script>
-
-<title>Error de posición</title>
-
-<head>
 <h1>Error de posición</h1>
-</head>
 
-<body>
 <script type="text/javascript" src="/static/Error_graph.js"></script>
 <div id="chart_div"></div>
 <p>
     <h3>Relevancia del parámetro</h3>
 
-    Conocer el error de posición en un sistema GNSS es fundamental para 
-    garantizar la seguridad, tomar decisiones informadas, mejorar la fiabilidad 
-    del sistema e impulsar la investigación y el desarrollo. Las estimaciones 
-    precisas de error son esenciales para aplicaciones que requieren alta precisión, 
-    como la aviación, la navegación marítima y los vehículos autónomos, y para 
-    asegurar la validez de los datos utilizados en diversos sectores como la 
-    topografía y la construcción.
+    Este diagrama de dispersión sitúa la última posición calculada por el receptor
+    respecto a la posición de referencia configurada, descompuesta en error
+    Este-Oeste y Norte-Sur (en metros). Con posicionamiento GNSS sin corrección
+    diferencial (SPP) es normal ver el punto disperso en un radio de 2 a 5 metros
+    en cielo despejado; desviaciones sostenidas de más de 10 metros suelen apuntar
+    a mala geometría de satélites (DOP alto) o a multitrayectoria/obstrucción del
+    cielo en la ubicación del receptor.
 </p>
-</body>
 {%endblock%}

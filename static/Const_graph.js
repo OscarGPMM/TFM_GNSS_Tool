@@ -48,13 +48,13 @@ function drawBasic(data) {
 
   for (let i = 0; i < data_array.length; i++) {
     if (data_array[i][0] == "GP") {
-      data_array[i].push('green')
+      data_array[i].push(GNSS_CONST_COLORS.GP)
     } else if (data_array[i][0] == "GA") {
-      data_array[i].push('blue')
+      data_array[i].push(GNSS_CONST_COLORS.GA)
     } else if (data_array[i][0] == "GB") {
-      data_array[i].push('yellow')
+      data_array[i].push(GNSS_CONST_COLORS.GB)
     } else if (data_array[i][0] == "GL") {
-      data_array[i].push('red')
+      data_array[i].push(GNSS_CONST_COLORS.GL)
     }
   }
   data_array = sortMatrix(data_array);
@@ -69,21 +69,28 @@ function drawBasic(data) {
 
 
   var options = {
-    title: 'Constelación de los satélites a   ' + dateString,
+    title: 'Constelación de los satélites a ' + dateString,
     subtitle: dateString,
+    backgroundColor: '#131C2E',
+    titleTextStyle: { color: '#E7ECF3' },
     hAxis: {
       title: 'Constelación',
       format: 'ID',
+      textStyle: { color: '#E7ECF3' },
+      titleTextStyle: { color: '#E7ECF3' },
+      gridlines: { color: '#28344A' },
     },
     vAxis: {
       title: 'Número de satélites',
-
+      textStyle: { color: '#E7ECF3' },
+      titleTextStyle: { color: '#E7ECF3' },
+      gridlines: { color: '#28344A' },
       viewWindow: {
         min: [0],
         max: [20]
       }
     },
-    legend: { position: 'none' },
+    legend: { position: 'none', textStyle: { color: '#E7ECF3' } },
     width: 1200,
     height: 600
 

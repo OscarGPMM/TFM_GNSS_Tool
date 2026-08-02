@@ -1,12 +1,6 @@
 {% extends "activetool.html" %}
 {% block monitorBase%}
 
-<head>
-  <title> Gráfica del SNR por constelación </title>
-</head>
-
-<body>
-    
   <h1>Evolución del SNR</h1>
     <script type="text/javascript" src="/static/SNR_graph_evolution.js"></script>
     <div id="chart_div"></div>
@@ -103,15 +97,12 @@
     <p>
 
       <h3>Relevancia del parámetro</h3>
-      Los datos históricos de la Relación Señal a Ruido (SNR) en GNSS son invaluables 
-      para comprender el comportamiento de la señal a largo plazo, refinar modelos de 
-      error, evaluar el rendimiento del receptor, optimizar el diseño del sistema y 
-      detectar amenazas emergentes. Al analizar las tendencias pasadas de SNR, los 
-      investigadores pueden identificar patrones, mejorar las técnicas de procesamiento 
-      de señales y aumentar la robustez y la fiabilidad generales de los sistemas de 
-      posicionamiento GNSS.
+      Este gráfico muestra la evolución de la SNR media por banda a lo largo de la
+      sesión de monitorización actual, filtrable por banda con los checkboxes de
+      arriba. Es la mejor forma de distinguir un problema puntual (una caída breve
+      por un edificio de paso) de uno persistente (una banda que se mantiene por
+      debajo de 25 dB-Hz durante minutos, señal de una antena mal orientada o de
+      interferencia continua en esa frecuencia).
     </p>
-
-</body>
 
 {%endblock%}

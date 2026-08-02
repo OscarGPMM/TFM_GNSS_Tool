@@ -213,10 +213,10 @@ matrix = filterMatrix(matrix, acceptedBands);
 
 
   // Create a new matrix with converted specific string elements
-matrix = matrix.map(row => row.map(element => (element === 'GP' ? 'green' : element)));
-matrix = matrix.map(row => row.map(element => (element === 'GA' ? 'blue' : element)));
-matrix = matrix.map(row => row.map(element => (element === 'GB' ? 'yellow' : element)));
-const convertedMatrix = matrix.map(row => row.map(element => (element === 'GL' ? 'red' : element)));
+matrix = matrix.map(row => row.map(element => (element === 'GP' ? GNSS_CONST_COLORS.GP : element)));
+matrix = matrix.map(row => row.map(element => (element === 'GA' ? GNSS_CONST_COLORS.GA : element)));
+matrix = matrix.map(row => row.map(element => (element === 'GB' ? GNSS_CONST_COLORS.GB : element)));
+const convertedMatrix = matrix.map(row => row.map(element => (element === 'GL' ? GNSS_CONST_COLORS.GL : element)));
 
   return convertedMatrix;
 }
@@ -228,7 +228,7 @@ function sortListOfListsByColor(listOfLists) {
   }
 
   // 2. Define the desired sort order
-  const colorOrder = ["green", "blue", "yellow", "red"];
+  const colorOrder = [GNSS_CONST_COLORS.GP, GNSS_CONST_COLORS.GA, GNSS_CONST_COLORS.GB, GNSS_CONST_COLORS.GL];
 
   // 3. Sort the list of lists using a custom sort function
   const sortedListOfLists = [...listOfLists].sort((a, b) => {
@@ -282,15 +282,22 @@ function drawBasic(data) {
 
 
         var options = {
-            title: 'SNR de los satelites visibles  '  + dateString,
+            title: 'SNR de los satélites visibles ' + dateString,
             subtitle: dateString,
+            backgroundColor: '#131C2E',
+            titleTextStyle: { color: '#E7ECF3' },
             hAxis: {
             title: 'PRN',
             format: 'ID',
+            textStyle: { color: '#E7ECF3' },
+            titleTextStyle: { color: '#E7ECF3' },
+            gridlines: { color: '#28344A' },
             },
             vAxis: {
-               title: 'SNR',
-
+               title: 'SNR (dB-Hz)',
+               textStyle: { color: '#E7ECF3' },
+               titleTextStyle: { color: '#E7ECF3' },
+               gridlines: { color: '#28344A' },
                 viewWindow: {
                 min: [0],
                 max: [100]

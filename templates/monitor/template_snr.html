@@ -1,12 +1,8 @@
 {% extends "activetool.html" %}
 {% block monitorBase%}
 
-<head>
-  <title>Gráfico SNR</title>
-</head>
-
-<body>
-  <h1>Gáfico SNR (Relación señal-ruido)</h1>
+  <h1>Gráfico SNR (Relación señal-ruido)</h1>
+  <script type="text/javascript" src="/static/gnss_colors.js"></script>
   <script type="text/javascript" src="/static/snr.js"></script>
   <div id="chart_div"></div>
   <div class="containter">
@@ -101,15 +97,12 @@
   <p>
   <h3>Relevancia del parámetro</h3>
 
-  La relación señal-ruido (SNR, por sus siglas en inglés) es un parámetro crítico
-  en los sistemas GNSS, ya que se correlaciona directamente con la calidad y la
-  fiabilidad de las señales recibidas. Los valores de SNR más altos indican señales
-  más fuertes, lo que conduce a correcciones de posición más precisas y una calidad
-  de datos mejorada. La monitorización de la SNR permite la evaluación en tiempo real
-  de las condiciones de la señal, lo que permite la identificación de posibles problemas
-  como obstrucciones o interferencias. Esta información es crucial para optimizar el
-  rendimiento del receptor, asegurar un posicionamiento preciso y tomar decisiones
-  informadas en diversas aplicaciones que dependen de la tecnología GNSS.
+  Este gráfico muestra la SNR actual de cada satélite en vista, en dB-Hz, coloreado
+  por constelación (usa los filtros de banda de arriba para acotarlo a una
+  frecuencia concreta, por ejemplo L1 de GPS o E1 de Galileo). Como referencia:
+  por encima de 40 dB-Hz la señal es fuerte, típica de cielo despejado; entre 30 y
+  40 dB-Hz sigue siendo utilizable para un fix; por debajo de 25 dB-Hz la señal es
+  marginal, con riesgo de pérdida de seguimiento, normalmente por obstrucción
+  (edificios, vegetación) o multitrayectoria.
   </p>
-</body>
 {%endblock%}

@@ -1,18 +1,6 @@
-<!-- Load the AJAX API -->
 {% extends "activetool.html" %}
 {% block monitorBase%}
-<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-
-<!-- Load jQuery before Error_graph.js -->
-<script src="/static/jquery.min.js"></script>
-
-<title>Evolución del error de posición</title>
-
-<head>
 <h1>Evolución del error de posición</h1>
-</head>
-
-<body>
 
 <script type="text/javascript" src="/static/Error_graph_evolution.js"></script>
 
@@ -20,19 +8,14 @@
 <p>
     <h3>Relevancia del parámetro</h3>
 
-    Mantener un registro histórico del error de posición GNSS es crucial por varias razones.
-
-    En primer lugar, permite la identificación de tendencias y patrones a largo plazo en el 
-    comportamiento del error, como variaciones estacionales o el impacto de factores ambientales 
-    específicos. Esta información se puede utilizar para refinar los modelos de error y mejorar la 
-    precisión de las futuras soluciones de posicionamiento. En segundo lugar, los datos históricos 
-    de error son invaluables para evaluar el rendimiento de diferentes receptores GNSS, algoritmos 
-    y sistemas de aumentación en diversas condiciones. Al analizar el rendimiento pasado, los 
-    investigadores e ingenieros pueden identificar áreas de mejora y desarrollar tecnologías de 
-    posicionamiento más robustas y fiables. Finalmente, los datos históricos de error proporcionan 
-    información valiosa sobre la salud y el rendimiento general del propio sistema GNSS, lo que permite 
-    la identificación de posibles problemas y la implementación de las acciones correctivas necesarias.
+    Este gráfico de líneas representa el error UTM 2D y el error cartesiano 3D
+    frente al tiempo, durante la sesión de monitorización actual. A diferencia de
+    los diagramas de dispersión de las otras pestañas de error, aquí el eje
+    horizontal es el tiempo: una línea plana y baja (unos pocos metros) indica un
+    fix estable; picos puntuales suelen coincidir con pérdidas momentáneas de
+    satélites o de precisión (por ejemplo, al entrar en una zona con obstrucción
+    del cielo), mientras que una tendencia sostenida al alza indica una degradación
+    real de la calidad del posicionamiento, no un evento aislado.
 </p>
-</body>
 
 {%endblock%}

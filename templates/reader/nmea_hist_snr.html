@@ -5,8 +5,7 @@
 <h1> Histórico de SNR </h1>
 </div>
 
-<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> </head> <body>
+<script type="text/javascript" src="/static/gnss_colors.js"></script>
 
 <div id="chart_div" style="width: 1200px; height: 600px;"></div>
 
@@ -15,23 +14,32 @@
 
   function drawLineColors(data) {
     // No need to parse JSON here, data is already a JavaScript array
-    var data_array = [['Time', 'GP', 'GA','GB', 'GL']].concat(data); // Add header row
+    var data_array = [['Tiempo', 'GP', 'GA','GB', 'GL']].concat(data); // Add header row
 
     var datap = google.visualization.arrayToDataTable(data_array);
 
     var options = {
+      backgroundColor: '#131C2E',
+      titleTextStyle: { color: '#E7ECF3' },
       hAxis: {
-        title: 'Time'
+        title: 'Tiempo',
+        textStyle: { color: '#E7ECF3' },
+        titleTextStyle: { color: '#E7ECF3' },
+        gridlines: { color: '#28344A' },
       },
       vAxis: {
-        title: 'Number of satellites per constellation',
+        title: 'SNR media (dB-Hz)',
+        textStyle: { color: '#E7ECF3' },
+        titleTextStyle: { color: '#E7ECF3' },
+        gridlines: { color: '#28344A' },
         viewWindow: {
             min: 0
         }
       },
+      legend: { textStyle: { color: '#E7ECF3' } },
       width: 1200,
       height: 600,
-      colors: ['green', 'blue','yellow','red']
+      colors: [GNSS_CONST_COLORS.GP, GNSS_CONST_COLORS.GA, GNSS_CONST_COLORS.GB, GNSS_CONST_COLORS.GL]
     };
 
     var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
@@ -47,14 +55,13 @@
 </script>
     <p>
 
-      <h3> Importancia de este parámetro </h3>
-      Los datos históricos de la Relación Señal a Ruido (SNR) en GNSS son invaluables 
-      para comprender el comportamiento de la señal a largo plazo, refinar modelos de 
-      error, evaluar el rendimiento del receptor, optimizar el diseño del sistema y 
-      detectar amenazas emergentes. Al analizar las tendencias pasadas de SNR, los 
-      investigadores pueden identificar patrones, mejorar las técnicas de procesamiento 
-      de señales y aumentar la robustez y la fiabilidad generales de los sistemas de 
-      posicionamiento GNSS.
+      <h3>Relevancia del parámetro</h3>
+      Este gráfico reproduce, a partir del log NMEA cargado, la evolución de la SNR
+      media por constelación a lo largo de la grabación. Valores por encima de 40
+      dB-Hz indican señal fuerte en cielo despejado; entre 30 y 40 dB-Hz la señal
+      sigue siendo utilizable; por debajo de 25 dB-Hz la señal es marginal y
+      propensa a pérdidas de fix, típicamente por obstrucción del cielo o
+      multitrayectoria durante la captura.
     </p>
 
 {% endblock %}

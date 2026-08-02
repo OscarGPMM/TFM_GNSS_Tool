@@ -3,7 +3,7 @@
 
 <!-- Google Charts loader and jQuery are already loaded once by base.html's <head> -->
 
-<ul class="nav nav-tabs bg-dark border-bottom border-body nav-tabs-border-radius: 8">
+<ul class="nav nav-tabs bg-dark border-bottom border-body">
     <!-- <li class="nav-item"> 
       <a class="nav-link" aria-current="page" href="{{url_for('initial_page')}}">Inicio</a>
     </li> -->
@@ -23,13 +23,13 @@
       <a class="nav-link" href="{{ url_for('google_snr_evolution')}}">Histórico SNR</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link disabled" href="{{ url_for('map_location')}}">Mapa</a>
+      <a class="nav-link" href="{{ url_for('map_location')}}">Mapa</a>
     </li>
     <li class="nav-item">
       <a class="nav-link"  href="{{ url_for('google_error')}}">Error</a>
     </li>
     <li class="nav-item">
-      <a class="nav-link" href="{{ url_for('google_error_h')}}">Errores</a>
+      <a class="nav-link" href="{{ url_for('google_error_h')}}">Evolución del error</a>
     </li>
     <!-- <li class="nav-item">
       <a class="nav-link" href="{{ url_for('error_evolution')}}">Evolución del error</a>

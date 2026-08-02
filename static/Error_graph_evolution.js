@@ -16,8 +16,11 @@ function drawChart_e() {
         // Update title and axis labels
         let options = {
             title: 'Error vs Tiempo',
-            hAxis: {title: 'Tiempo'},
-            vAxis: {title: 'Error (m)'},
+            backgroundColor: '#131C2E',
+            titleTextStyle: { color: '#E7ECF3' },
+            hAxis: {title: 'Tiempo', textStyle: { color: '#E7ECF3' }, titleTextStyle: { color: '#E7ECF3' }, gridlines: { color: '#28344A' }},
+            vAxis: {title: 'Error (m)', textStyle: { color: '#E7ECF3' }, titleTextStyle: { color: '#E7ECF3' }, gridlines: { color: '#28344A' }},
+            legend: { textStyle: { color: '#E7ECF3' } },
             width: 1200,
             height: 600
         };
@@ -48,7 +51,7 @@ function drawChart_e() {
             }
             */
         // Concatenate header and data arrays
-        let data_array_with_headers = [['Tiempo','Error UTM(2D)', 'Error cartesiano(3D)']].concat(data_array);
+        let data_array_with_headers = [['Tiempo','Error UTM (2D)', 'Error cartesiano (3D)']].concat(data_array);
         console.log(data_array_with_headers);
 
         // Create data table

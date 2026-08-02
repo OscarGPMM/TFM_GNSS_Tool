@@ -11,6 +11,7 @@ from threading import Lock
 import model
 import storage
 from typing import Any # O el módulo específico de tu GPS
+from variables_enviroment import REAL_POSITION_HOME
 class Controller:
     """Definición del contolador del sistema
     
@@ -33,7 +34,7 @@ class Controller:
         self.st = st
         self.active_monitoring = active_monitoring
         self.rp_lock = Lock()
-        self._real_position = model.RealPosition(40.49324671, -3.46449102, 662.913)
+        self._real_position = model.RealPosition(*REAL_POSITION_HOME)
 
     @property
     def real_position(self) -> model.RealPosition:
